@@ -1,4 +1,4 @@
-export type DependencyResourceKind = "tap" | "formula" | "cask";
+export type DependencyResourceKind = "tap" | "formula" | "cask" | "npm";
 
 export interface DependencyResource {
   readonly kind: DependencyResourceKind;
@@ -27,7 +27,7 @@ const descriptions: Readonly<Record<string, string>> = {
   imagemagick: "Image toolkit", exiftool: "Media metadata utility", mpv: "Media player",
   "media-info": "Media metadata inspector", "claude-code": "Claude coding agent",
   "antigravity-cli": "Google Antigravity coding agent", "agent-browser": "Browser automation CLI for agents",
-  "agent-desktop": "Desktop app automation CLI for agents",
+  "agent-desktop": "Desktop app automation CLI for agents", "agent-device": "Mobile device automation CLI for agents",
   hammerspoon: "macOS automation", "google-chrome": "Google Chrome browser", figma: "Figma design app",
   fnm: "Node.js version manager",
 };
@@ -55,6 +55,7 @@ const resources = (kind: DependencyResourceKind, names: readonly string[]): read
   }));
 const formulae = (...names: readonly string[]): readonly DependencyResource[] => resources("formula", names);
 const casks = (...names: readonly string[]): readonly DependencyResource[] => resources("cask", names);
+const npmPackages = (...names: readonly string[]): readonly DependencyResource[] => resources("npm", names);
 
 export const dependencyProfiles: readonly DependencyProfile[] = [
   { id: "core", description: "Core command-line tools", resources: formulae("git") },
@@ -80,7 +81,7 @@ export const dependencyProfiles: readonly DependencyProfile[] = [
   {
     id: "ai",
     description: "AI coding agents and their automation tools",
-    resources: [...casks("claude-code", "antigravity-cli"), ...formulae("agent-browser", "agent-desktop")],
+    resources: [...casks("claude-code", "antigravity-cli"), ...formulae("agent-browser", "agent-desktop"), ...npmPackages("agent-device")],
   },
   { id: "macos", description: "macOS desktop applications", resources: casks("hammerspoon", "google-chrome", "figma"), platforms: ["darwin"] },
   { id: "runtime", description: "Language runtime management", resources: formulae("fnm") },

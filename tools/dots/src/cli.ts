@@ -408,7 +408,7 @@ async function runPackages(subcommand: string | undefined, args: readonly string
       const available = packageAvailableCount(view);
       process.stdout.write(`Packages: ${available}/${items.length} available${view.blocked ? ", inspection blocked" : ""}${view.brewExecutable ? ` via ${humanPath(view.brewExecutable, home)}` : ""}\n`);
       for (const profile of view.profiles) {
-        process.stdout.write(`${profile.description} [${profile.id}]: ${profile.summary.installed} brew, ${profile.summary.external} external, ${profile.summary.missing} missing, ${profile.summary.blocked} blocked\n`);
+        process.stdout.write(`${profile.description} [${profile.id}]: ${profile.summary.installed} managed, ${profile.summary.external} external, ${profile.summary.missing} missing, ${profile.summary.blocked} blocked\n`);
         for (const item of profile.resources) {
           if (!options.verbose && item.state !== "missing" && item.state !== "blocked") continue;
           process.stdout.write(`  ${item.state} ${escapeControlCharacters(item.description)} [${item.kind}:${escapeControlCharacters(item.name)}]${item.evidence ? ` at ${humanPath(item.evidence, home)}` : ""}${item.reason ? `: ${humanText(item.reason, home)}` : ""}\n`);

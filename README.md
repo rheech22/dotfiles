@@ -113,6 +113,8 @@ Run `dots --help` or `dots <command> --help` for command-specific options and ex
 
 Homebrew dependencies are grouped into `core`, `terminal`, `developer`, `yazi`, `yazi-preview`, `ai`, `macos`, and `runtime` profiles.
 
+A profile may also list npm packages that have no Homebrew formula. Dots installs them with the `npm` on `PATH` into `~/.local/share/dots/npm`, a prefix that does not change with the active Node version, and `.zprofile` puts its `bin` on `PATH`.
+
 ```bash
 dots packages status core terminal --brew /opt/homebrew/bin/brew
 dots packages plan developer yazi --brew /opt/homebrew/bin/brew

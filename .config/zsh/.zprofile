@@ -34,6 +34,9 @@ esac
 # opencode
 export PATH=$HOME/.opencode/bin:$PATH
 
+# dots가 설치하는 npm 전역 패키지. fnm은 전역 설치를 Node 버전마다 따로 두므로 버전과 무관한 prefix를 쓴다.
+export PATH="$HOME/.local/share/dots/npm/bin:$PATH"
+
 # Rex는 Ghostty 엔진으로 kitty graphics를 그리지만 Claude Code의 이미지 지원 터미널 목록에 없다.
 if [ "${TERM_PROGRAM:-}" = rex ]; then
   export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1

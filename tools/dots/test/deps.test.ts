@@ -637,3 +637,103 @@ printf 'install:%s|%s|%s|%s|%s|%s\\n' "$*" "$HOMEBREW_NO_AUTO_UPDATE" "$HOMEBREW
   });
   assert.match(clean.stdout, /Dependency installation succeeded/);
 });
+
+test("npm packages install into the fixed dots prefix independently of Homebrew", async () => {
+  const profiles: readonly DependencyProfile[] = [{
+    id: "agents",
+    resources: [{ kind: "formula", name: "git" }, { kind: "npm", name: "agent-device", runtimeCommand: "agent-device" }],
+  }];
+  const prefix = "/home/me/.local/share/dots/npm";
+  const installed = new Map<string, string>();
+  const created: string[] = [];
+  const runner = new FakeRunner((request) => {
+    if (request.executable === "/usr/bin/npm") installed.set("agent-device", "0.21.46");
+    return exited("git 2.51.0\n");
+  });
+  const deps = service(profiles, runner, {
+    env: { PATH: "/usr/bin", HOME: "/home/me" },
+    executableResolver: async (name) => (name === "npm" ? "/usr/bin/npm" : undefined),
+    npmVersionReader: async (root, name) => (root === prefix ? installed.get(name) : undefined),
+    npmPrefixCreator: async (root) => { created.push(root); },
+  });
+
+  const plan = await deps.plan(["agents"]);
+  assert.equal(plan.npmPrefix, prefix);
+  assert.deepEqual(plan.items.map(({ kind, action, command, argv }) => ({ kind, action, command, argv })), [
+    { kind: "formula", action: "noop", command: brew, argv: ["install", "git"] },
+    { kind: "npm", action: "install-npm", command: "/usr/bin/npm", argv: ["install", "--global", "--prefix", prefix, "agent-device"] },
+  ]);
+  assert.equal(runner.requests.some(({ executable }) => executable === "/usr/bin/npm"), false);
+
+  const progress: string[] = [];
+  const result = await deps.install(plan, { onProgress: ({ name, action }) => { progress.push(`${action}:${name}`); } });
+  assert.equal(result.success, true);
+  assert.deepEqual(result.items.map(({ outcome }) => outcome), ["noop", "installed"]);
+  assert.deepEqual(created, [prefix]);
+  assert.deepEqual(progress, ["install-npm:agent-device"]);
+  const npmRequests = runner.requests.filter(({ executable }) => executable === "/usr/bin/npm");
+  assert.deepEqual(npmRequests.map(({ argv, timeoutMs }) => ({ argv, timeoutMs })), [
+    { argv: ["install", "--global", "--prefix", prefix, "agent-device"], timeoutMs: 0 },
+  ]);
+
+  const status = await deps.status(["agents"]);
+  const npmStatus = status.profiles[0]!.resources.find(({ kind }) => kind === "npm");
+  assert.equal(npmStatus?.state, "installed-by-dots");
+  assert.deepEqual(npmStatus?.versions, ["0.21.46"]);
+  assert.equal(status.profiles[0]!.summary.installed, 2);
+});
+
+test("npm items block on their own causes and do not depend on Homebrew resolution", async () => {
+  const profiles: readonly DependencyProfile[] = [{
+    id: "agents",
+    resources: [{ kind: "formula", name: "git" }, { kind: "npm", name: "agent-device", runtimeCommand: "agent-device" }],
+  }];
+  const runner = new FakeRunner();
+  const noBrew = service(profiles, runner, {
+    selectedBrew: "/missing/brew",
+    candidateResolver: async () => undefined,
+    env: { PATH: "/usr/bin", HOME: "/home/me" },
+    executableResolver: async (name) => (name === "npm" ? "/usr/bin/npm" : undefined),
+    npmVersionReader: async () => undefined,
+  });
+  const plan = await noBrew.plan(["agents"]);
+  assert.deepEqual(plan.items.map(({ kind, action }) => `${kind}:${action}`), ["formula:blocked", "npm:install-npm"]);
+
+  const noNpm = service(profiles, runner, {
+    env: { PATH: "/usr/bin", HOME: "/home/me" },
+    executableResolver: async (name) => (name === "agent-device" ? "/elsewhere/agent-device" : undefined),
+    npmVersionReader: async () => undefined,
+  });
+  const blocked = await noNpm.plan(["agents"]);
+  const npmItem = blocked.items.find(({ kind }) => kind === "npm");
+  assert.equal(npmItem?.action, "blocked");
+  assert.match(npmItem?.reason ?? "", /npm executable was not found/);
+  const status = await noNpm.status(["agents"]);
+  assert.equal(status.profiles[0]!.resources.find(({ kind }) => kind === "npm")?.state, "available-externally");
+
+  const relativeHome = service(profiles, runner, {
+    env: { PATH: "/usr/bin", HOME: "relative" },
+    executableResolver: async () => "/usr/bin/npm",
+  });
+  const noPrefix = (await relativeHome.plan(["agents"])).items.find(({ kind }) => kind === "npm");
+  assert.equal(noPrefix?.action, "blocked");
+  assert.match(noPrefix?.reason ?? "", /HOME is not an absolute path/);
+});
+
+test("npm install becomes a noop when the package appeared after review", async () => {
+  const profiles: readonly DependencyProfile[] = [{ id: "agents", resources: [{ kind: "npm", name: "agent-device" }] }];
+  let reads = 0;
+  const runner = new FakeRunner();
+  const deps = service(profiles, runner, {
+    env: { PATH: "/usr/bin", HOME: "/home/me" },
+    executableResolver: async () => "/usr/bin/npm",
+    // plan, fresh revalidation plan, then the per-item recheck
+    npmVersionReader: async () => (++reads >= 3 ? "1.0.0" : undefined),
+    npmPrefixCreator: async () => { throw new Error("must not create"); },
+  });
+  const plan = await deps.plan(["agents"]);
+  const result = await deps.install(plan);
+  assert.equal(result.success, true);
+  assert.equal(result.items[0]?.outcome, "noop");
+  assert.equal(runner.requests.length, 0);
+});

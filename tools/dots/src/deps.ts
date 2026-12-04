@@ -1,6 +1,6 @@
-import { access } from "node:fs/promises";
+import { access, mkdir, readFile } from "node:fs/promises";
 import { constants } from "node:fs";
-import { basename, isAbsolute } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import type { DependencyProfile, DependencyResource, DependencyResourceKind } from "./deps-manifest.js";
 import { dependencyProfiles, validateDependencyManifest } from "./deps-manifest.js";
 import type { ProcessRequest, ProcessResult, ProcessRunner } from "./process.js";
@@ -24,8 +24,10 @@ const UNSAFE_INHERITED_ENV = [
   "HOMEBREW_CORE_GIT_REMOTE",
   "HOMEBREW_NO_INSTALL_FROM_API",
 ] as const;
+// npm 전역 패키지를 활성 Node 버전과 무관한 고정 prefix에 둔다. fnm 같은 버전 관리자는 전역 설치를 버전마다 따로 두기 때문이다.
+const NPM_PREFIX_RELATIVE = ".local/share/dots/npm";
 
-export type DependencyPlanAction = "noop" | "tap" | "install-formula" | "install-cask" | "blocked";
+export type DependencyPlanAction = "noop" | "tap" | "install-formula" | "install-cask" | "install-npm" | "blocked";
 
 export interface DependencyPlanItem {
   readonly kind: DependencyResourceKind;
@@ -41,6 +43,8 @@ export interface DependencyPlanItem {
 export interface DependencyPlan {
   readonly profiles: readonly string[];
   readonly brewExecutable?: string;
+  readonly npmExecutable?: string;
+  readonly npmPrefix?: string;
   readonly items: readonly DependencyPlanItem[];
   readonly blocked: boolean;
   readonly changes: number;
@@ -70,7 +74,7 @@ export interface DependencyInstallOptions {
   readonly onProgress?: (event: DependencyInstallProgress) => void | Promise<void>;
 }
 
-export type DependencyResourceState = "installed-by-selected-brew" | "available-externally" | "missing" | "blocked";
+export type DependencyResourceState = "installed-by-selected-brew" | "installed-by-dots" | "available-externally" | "missing" | "blocked";
 
 export interface DependencyResourceStatus {
   readonly kind: DependencyResourceKind;
@@ -96,6 +100,25 @@ export interface DependencyStatusReport {
 }
 
 export type BrewCandidateResolver = (candidate: string) => Promise<string | undefined>;
+/** Installed version of an npm package under the dots prefix, or undefined when absent. */
+export type NpmVersionReader = (prefix: string, name: string) => Promise<string | undefined>;
+
+export function npmPrefixFor(home: string): string {
+  return join(home, NPM_PREFIX_RELATIVE);
+}
+
+export async function readNpmPackageVersion(prefix: string, name: string): Promise<string | undefined> {
+  try {
+    const manifest = JSON.parse(await readFile(join(prefix, "lib", "node_modules", name, "package.json"), "utf8")) as { version?: unknown };
+    return typeof manifest.version === "string" ? manifest.version : "unknown";
+  } catch {
+    return undefined;
+  }
+}
+
+function npmInstallArgv(prefix: string, name: string): readonly string[] {
+  return ["install", "--global", "--prefix", prefix, name];
+}
 
 export class DependencySelectorError extends Error {
   constructor(message: string) {
@@ -132,6 +155,10 @@ export function parseBrewList(stdout: string): ReadonlyMap<string, readonly stri
   return installed;
 }
 
+function brewActionFor(kind: DependencyResourceKind): "tap" | "install-formula" | "install-cask" {
+  return kind === "tap" ? "tap" : kind === "cask" ? "install-cask" : "install-formula";
+}
+
 function commandFor(resource: DependencyResource): readonly string[] {
   if (resource.kind === "tap") return ["tap", resource.name];
   if (resource.kind === "cask") return ["install", "--cask", resource.name];
@@ -149,16 +176,16 @@ function listingArgv(kind: DependencyResourceKind): readonly string[] {
   return ["list", "--formula", "--versions"];
 }
 
-function processError(result: ProcessResult, operation = "query", truncationFatal = true): string | undefined {
-  if (result.kind === "aborted") return `Homebrew ${operation} was aborted`;
-  if (result.kind === "timeout") return `Homebrew ${operation} timed out after ${result.timeoutMs}ms`;
-  if (result.kind === "spawn-error") return `Homebrew could not start: ${result.error}`;
+function processError(result: ProcessResult, operation = "query", truncationFatal = true, tool = "Homebrew"): string | undefined {
+  if (result.kind === "aborted") return `${tool} ${operation} was aborted`;
+  if (result.kind === "timeout") return `${tool} ${operation} timed out after ${result.timeoutMs}ms`;
+  if (result.kind === "spawn-error") return `${tool} could not start: ${result.error}`;
   if (result.exitCode !== 0) {
     const detail = result.stderr.trim();
-    return `Homebrew ${operation} exited ${result.exitCode}${detail ? `: ${detail}` : ""}`;
+    return `${tool} ${operation} exited ${result.exitCode}${detail ? `: ${detail}` : ""}`;
   }
   if (truncationFatal && (result.stdoutTruncated || result.stderrTruncated)) {
-    return `Homebrew ${operation} output exceeded the capture limit`;
+    return `${tool} ${operation} output exceeded the capture limit`;
   }
   return undefined;
 }
@@ -206,6 +233,9 @@ export class DepsService {
   readonly platform: NodeJS.Platform;
   readonly selectedBrew: string | undefined;
   readonly appResolver: (path: string) => Promise<boolean>;
+  readonly npmPrefix: string | undefined;
+  readonly npmVersionReader: NpmVersionReader;
+  readonly npmPrefixCreator: (prefix: string) => Promise<void>;
   readonly #plans = new WeakSet<DependencyPlan>();
 
   constructor(options: {
@@ -218,6 +248,9 @@ export class DepsService {
     readonly platform?: NodeJS.Platform;
     readonly selectedBrew?: string;
     readonly appResolver?: (path: string) => Promise<boolean>;
+    readonly npmPrefix?: string;
+    readonly npmVersionReader?: NpmVersionReader;
+    readonly npmPrefixCreator?: (prefix: string) => Promise<void>;
   } = {}) {
     this.profiles = options.profiles ?? dependencyProfiles;
     validateDependencyManifest(this.profiles);
@@ -229,6 +262,10 @@ export class DepsService {
     this.platform = options.platform ?? process.platform;
     this.selectedBrew = options.selectedBrew ?? options.env?.DOTS_BREW;
     this.appResolver = options.appResolver ?? (async (path) => access(path, constants.F_OK).then(() => true, () => false));
+    const home = this.env.HOME;
+    this.npmPrefix = options.npmPrefix ?? (home && isAbsolute(home) ? npmPrefixFor(home) : undefined);
+    this.npmVersionReader = options.npmVersionReader ?? readNpmPackageVersion;
+    this.npmPrefixCreator = options.npmPrefixCreator ?? (async (prefix) => { await mkdir(prefix, { recursive: true }); });
   }
 
   async brewCandidates(): Promise<readonly string[]> {
@@ -255,6 +292,9 @@ export class DepsService {
       platform: this.platform,
       selectedBrew,
       appResolver: this.appResolver,
+      ...(this.npmPrefix ? { npmPrefix: this.npmPrefix } : {}),
+      npmVersionReader: this.npmVersionReader,
+      npmPrefixCreator: this.npmPrefixCreator,
     });
   }
 
@@ -281,6 +321,12 @@ export class DepsService {
     return executable ? { executable } : { error: "Homebrew executable was not found in PATH" };
   }
 
+  async #resolveNpm(): Promise<{ readonly executable?: string; readonly error?: string }> {
+    if (!this.npmPrefix) return { error: "HOME is not an absolute path, so the dots npm prefix is unknown" };
+    const executable = await this.executableResolver("npm", this.path);
+    return executable ? { executable } : { error: "npm executable was not found in PATH" };
+  }
+
   #selectResources(selected: readonly DependencyProfile[]): readonly SelectedResource[] {
     const resources = new Map<string, { resource: DependencyResource; supported: boolean; unsupportedProfiles: string[] }>();
     for (const profile of selected) {
@@ -297,7 +343,7 @@ export class DepsService {
       }
     }
     const ordered: SelectedResource[] = [];
-    for (const kind of ["tap", "formula", "cask"] as const) {
+    for (const kind of ["tap", "formula", "cask", "npm"] as const) {
       for (const { resource, supported, unsupportedProfiles } of resources.values()) {
         if (resource.kind === kind) ordered.push({ ...resource, supported, unsupportedProfiles });
       }
@@ -333,6 +379,15 @@ export class DepsService {
         : undefined;
       const appAvailable = resource.runtimeApp ? await this.appResolver(resource.runtimeApp) : false;
       const evidence = commandPath ?? (appAvailable ? resource.runtimeApp : undefined);
+      if (resource.kind === "npm" && resource.supported) {
+        const version = this.npmPrefix ? await this.npmVersionReader(this.npmPrefix, resource.name) : undefined;
+        byKey.set(key, {
+          kind: resource.kind, name: resource.name, description: resource.description ?? resource.name,
+          state: version ? "installed-by-dots" : evidence ? "available-externally" : "missing",
+          ...(version ? { versions: [version] } : evidence ? { evidence } : {}),
+        });
+        continue;
+      }
       const reason = !resource.supported
         ? `Profile ${resource.unsupportedProfiles.join(", ")} is not supported on ${this.platform}`
         : globalError ?? errors.get(resource.kind);
@@ -363,7 +418,7 @@ export class DepsService {
         description: profile.description ?? profile.id,
         resources: profileResources,
         summary: {
-          installed: profileResources.filter(({ state }) => state === "installed-by-selected-brew").length,
+          installed: profileResources.filter(({ state }) => state === "installed-by-selected-brew" || state === "installed-by-dots").length,
           external: profileResources.filter(({ state }) => state === "available-externally").length,
           missing: profileResources.filter(({ state }) => state === "missing").length,
           blocked: profileResources.filter(({ state }) => state === "blocked").length,
@@ -380,75 +435,61 @@ export class DepsService {
   async plan(ids: readonly string[], all = false, signal?: AbortSignal): Promise<DependencyPlan> {
     const selected = selectDependencyProfiles(this.profiles, ids, all);
     const resources = this.#selectResources(selected);
+    const profiles = selected.map(({ id }) => id);
     const unsafeEnvironment = UNSAFE_INHERITED_ENV.filter((name) => this.env[name] !== undefined);
     if (unsafeEnvironment.length > 0) {
       const reason = `Unsafe Homebrew environment variables are set: ${unsafeEnvironment.join(", ")}`;
       return this.#recordPlan({
-        profiles: selected.map(({ id }) => id),
+        profiles,
         items: resources.map((resource) => ({
           kind: resource.kind,
           name: resource.name,
           action: "blocked",
-          command: "brew",
-          argv: commandFor(resource),
+          command: resource.kind === "npm" ? "npm" : "brew",
+          argv: resource.kind === "npm" ? npmInstallArgv(this.npmPrefix ?? "", resource.name) : commandFor(resource),
           reason,
         })),
         blocked: true,
         changes: 0,
       });
     }
-    const brewResolution = await this.#resolveBrew();
+    const brewResources = resources.filter(({ kind }) => kind !== "npm");
+    const npmResources = resources.filter(({ kind }) => kind === "npm");
+    const brewResolution = brewResources.length > 0 ? await this.#resolveBrew() : {};
+    const npmResolution = npmResources.length > 0 ? await this.#resolveNpm() : {};
     const brew = brewResolution.executable;
-    if (!brew) {
-      return this.#recordPlan({
-        profiles: selected.map(({ id }) => id),
-        items: resources.map((resource) => ({
-          kind: resource.kind,
-          name: resource.name,
-          action: "blocked",
-          command: "brew",
-          argv: commandFor(resource),
-          reason: resource.supported
-            ? brewResolution.error ?? "Homebrew is unavailable"
-            : `Profile ${resource.unsupportedProfiles.join(", ")} is not supported on ${this.platform}`,
-        })),
-        blocked: true,
-        changes: 0,
-      });
-    }
 
-    const queryResources = resources.filter(({ supported }) => supported);
-    const byKind = new Map<DependencyResourceKind, ProcessResult>();
-    for (const kind of ["tap", "formula", "cask"] as const) {
-      if (!queryResources.some((resource) => resource.kind === kind)) continue;
-      byKind.set(kind, await this.runner.run({ executable: brew, argv: listingArgv(kind), env: this.env, ...(signal ? { signal } : {}) }));
-    }
     const parsed = new Map<DependencyResourceKind, ReadonlySet<string> | ReadonlyMap<string, readonly string[]>>();
     const errors = new Map<DependencyResourceKind, string>();
-    for (const [kind, result] of byKind) {
-      const error = processError(result);
-      if (error) errors.set(kind, error);
-      else if (result.kind === "exit") parsed.set(kind, kind === "tap" ? parseBrewTaps(result.stdout) : parseBrewList(result.stdout));
+    if (brew) {
+      for (const kind of ["tap", "formula", "cask"] as const) {
+        if (!brewResources.some((resource) => resource.supported && resource.kind === kind)) continue;
+        const result = await this.runner.run({ executable: brew, argv: listingArgv(kind), env: this.env, ...(signal ? { signal } : {}) });
+        const error = processError(result);
+        if (error) errors.set(kind, error);
+        else if (result.kind === "exit") parsed.set(kind, kind === "tap" ? parseBrewTaps(result.stdout) : parseBrewList(result.stdout));
+      }
     }
 
     const items: DependencyPlanItem[] = [];
     const safetyEnv = { ...this.env, ...SAFETY_ENV };
     for (const resource of resources) {
-      const argv = commandFor(resource);
-      if (!resource.supported) {
-        items.push({
-          kind: resource.kind,
-          name: resource.name,
-          action: "blocked",
-          command: brew,
-          argv,
-          reason: `Profile ${resource.unsupportedProfiles.join(", ")} is not supported on ${this.platform}`,
-        });
+      const unsupported = resource.supported
+        ? undefined
+        : `Profile ${resource.unsupportedProfiles.join(", ")} is not supported on ${this.platform}`;
+      if (resource.kind === "npm") {
+        items.push(await this.#planNpm(resource, npmResolution, unsupported));
         continue;
       }
-      const error = errors.get(resource.kind);
-      if (error) {
-        items.push({ kind: resource.kind, name: resource.name, action: "blocked", command: brew, argv, reason: error });
+      const argv = commandFor(resource);
+      if (!brew) {
+        items.push({ kind: resource.kind, name: resource.name, action: "blocked", command: "brew", argv,
+          reason: unsupported ?? brewResolution.error ?? "Homebrew is unavailable" });
+        continue;
+      }
+      const reason = unsupported ?? errors.get(resource.kind);
+      if (reason) {
+        items.push({ kind: resource.kind, name: resource.name, action: "blocked", command: brew, argv, reason });
         continue;
       }
       const state = parsed.get(resource.kind);
@@ -457,7 +498,7 @@ export class DepsService {
         items.push({ kind: resource.kind, name: resource.name, action: "noop", command: brew, argv, ...(versions ? { versions } : {}) });
         continue;
       }
-      const action = resource.kind === "tap" ? "tap" : resource.kind === "cask" ? "install-cask" : "install-formula";
+      const action = brewActionFor(resource.kind);
       if (resource.kind === "tap") {
         items.push({ kind: resource.kind, name: resource.name, action, command: brew, argv });
         continue;
@@ -471,12 +512,30 @@ export class DepsService {
       items.push({ kind: resource.kind, name: resource.name, action, command: brew, argv, preview: previewLines(dryRun) });
     }
     return this.#recordPlan({
-      profiles: selected.map(({ id }) => id),
-      brewExecutable: brew,
+      profiles,
+      ...(brew ? { brewExecutable: brew } : {}),
+      ...(npmResolution.executable && this.npmPrefix ? { npmExecutable: npmResolution.executable, npmPrefix: this.npmPrefix } : {}),
       items,
       blocked: items.some(({ action }) => action === "blocked"),
       changes: items.filter(({ action }) => action !== "noop" && action !== "blocked").length,
     });
+  }
+
+  // npm 설치는 시간 표시가 섞인 dry-run 출력이 매번 달라 미리보기를 비교하지 않고, 설치 여부만 prefix에서 다시 확인한다.
+  async #planNpm(
+    resource: SelectedResource,
+    resolution: { readonly executable?: string; readonly error?: string },
+    unsupported: string | undefined,
+  ): Promise<DependencyPlanItem> {
+    const argv = npmInstallArgv(this.npmPrefix ?? "", resource.name);
+    const command = resolution.executable ?? "npm";
+    const reason = unsupported ?? resolution.error;
+    if (reason || !this.npmPrefix) {
+      return { kind: resource.kind, name: resource.name, action: "blocked", command, argv, reason: reason ?? "npm is unavailable" };
+    }
+    const version = await this.npmVersionReader(this.npmPrefix, resource.name);
+    if (version) return { kind: resource.kind, name: resource.name, action: "noop", command, argv, versions: [version] };
+    return { kind: resource.kind, name: resource.name, action: "install-npm", command, argv };
   }
 
   #recordPlan(plan: DependencyPlan): DependencyPlan {
@@ -502,7 +561,8 @@ export class DepsService {
   }
 
   #sameReviewedState(reviewed: DependencyPlan, fresh: DependencyPlan): boolean {
-    if (reviewed.brewExecutable !== fresh.brewExecutable || reviewed.items.length !== fresh.items.length) return false;
+    if (reviewed.brewExecutable !== fresh.brewExecutable || reviewed.npmExecutable !== fresh.npmExecutable
+      || reviewed.npmPrefix !== fresh.npmPrefix || reviewed.items.length !== fresh.items.length) return false;
     return reviewed.items.every((item, index) => {
       const next = fresh.items[index];
       return next !== undefined
@@ -524,7 +584,7 @@ export class DepsService {
     if (!this.#sameReviewedState(plan, fresh)) {
       return this.#fail(base, "Dependency plan is stale; Homebrew path or dependency state changed since review");
     }
-    if (plan.blocked || !plan.brewExecutable) {
+    if (plan.blocked) {
       const blocked = plan.items.findIndex(({ action }) => action === "blocked");
       return this.#fail(base, plan.items[blocked]?.reason ?? "Dependency plan is blocked", blocked);
     }
@@ -534,9 +594,14 @@ export class DepsService {
     for (let index = 0; index < plan.items.length; index += 1) {
       const item = plan.items[index]!;
       if (item.action === "noop") continue;
+      if (item.kind === "npm") {
+        const outcome = await this.#installNpm(plan, item, base, index, options);
+        if (outcome) return outcome;
+        continue;
+      }
       const expectedArgv = commandFor(item);
-      const expectedAction = item.kind === "tap" ? "tap" : item.kind === "cask" ? "install-cask" : "install-formula";
-      if (item.command !== plan.brewExecutable || item.action !== expectedAction
+      const expectedAction = brewActionFor(item.kind);
+      if (!plan.brewExecutable || item.command !== plan.brewExecutable || item.action !== expectedAction
         || item.argv.length !== expectedArgv.length || item.argv.some((value, position) => value !== expectedArgv[position])) {
         return this.#fail(base, "Dependency plan contains an invalid install command", index);
       }
@@ -585,5 +650,37 @@ export class DepsService {
       base[index] = { ...base[index]!, outcome: "installed", ...(outputTruncated ? { outputTruncated: true } : {}) };
     }
     return { success: true, items: base };
+  }
+
+  /** Installs one reviewed npm item; returns a failure result to stop, or undefined to continue. */
+  async #installNpm(
+    plan: DependencyPlan,
+    item: DependencyPlanItem,
+    base: DependencyInstallItemResult[],
+    index: number,
+    options: DependencyInstallOptions,
+  ): Promise<DependencyInstallResult | undefined> {
+    const prefix = plan.npmPrefix;
+    const expectedArgv = prefix ? npmInstallArgv(prefix, item.name) : [];
+    if (!prefix || !plan.npmExecutable || item.command !== plan.npmExecutable || item.action !== "install-npm"
+      || item.argv.length !== expectedArgv.length || item.argv.some((value, position) => value !== expectedArgv[position])) {
+      return this.#fail(base, "Dependency plan contains an invalid install command", index);
+    }
+    if (await this.npmVersionReader(prefix, item.name)) {
+      base[index] = { ...base[index]!, outcome: "noop" };
+      return undefined;
+    }
+    await options.onProgress?.({ kind: item.kind, name: item.name, action: "install-npm" });
+    try {
+      await this.npmPrefixCreator(prefix);
+    } catch (error) {
+      return this.#fail(base, `Could not create the npm prefix: ${error instanceof Error ? error.message : String(error)}`, index);
+    }
+    const result = await this.runner.run({ executable: plan.npmExecutable, argv: expectedArgv, env: this.env, timeoutMs: 0 });
+    const error = processError(result, "install", false, "npm");
+    if (error) return this.#fail(base, error, index);
+    const outputTruncated = result.kind === "exit" && (result.stdoutTruncated || result.stderrTruncated);
+    base[index] = { ...base[index]!, outcome: "installed", ...(outputTruncated ? { outputTruncated: true } : {}) };
+    return undefined;
   }
 }

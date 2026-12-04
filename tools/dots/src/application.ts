@@ -69,7 +69,7 @@ export interface PackageProfileView {
 }
 
 export interface PackageResourceView {
-  readonly kind: "tap" | "formula" | "cask";
+  readonly kind: "tap" | "formula" | "cask" | "npm";
   readonly name: string;
   readonly description: string;
   readonly runtimeCommand?: string;
@@ -83,10 +83,10 @@ export interface PackageStatusView {
 }
 
 export interface PackageReviewItemView {
-  readonly kind: "tap" | "formula" | "cask";
+  readonly kind: "tap" | "formula" | "cask" | "npm";
   readonly name: string;
   readonly description: string;
-  readonly action: "noop" | "tap" | "install-formula" | "install-cask" | "blocked";
+  readonly action: "noop" | "tap" | "install-formula" | "install-cask" | "install-npm" | "blocked";
   readonly versions?: readonly string[];
   readonly preview?: readonly string[];
   readonly reason?: string;
@@ -277,6 +277,6 @@ export function packageStatusItems(view: PackageStatusView): readonly Dependency
 
 export function packageAvailableCount(view: PackageStatusView): number {
   return packageStatusItems(view).filter(({ state }) =>
-    state === "installed-by-selected-brew" || state === "available-externally"
+    state === "installed-by-selected-brew" || state === "installed-by-dots" || state === "available-externally"
   ).length;
 }

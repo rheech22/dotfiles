@@ -65,7 +65,7 @@ function fit(lines: readonly string[], width: number): string[] {
 }
 
 function marker(state: string): "OK" | "CHANGE" | "WARN" | "BLOCKED" {
-  if (state === "linked" || state === "installed-by-selected-brew") return "OK";
+  if (state === "linked" || state === "installed-by-selected-brew" || state === "installed-by-dots") return "OK";
   if (state === "missing" || state === "wrong-link" || state === "occupied") return "CHANGE";
   if (state === "source-missing" || state === "blocked") return "BLOCKED";
   return "WARN";
@@ -300,11 +300,12 @@ function packages(state: Extract<TuiState, { mode: "workspace"; route: "packages
     "Resources",
     ...profile.resources.map((resource) => {
       const label = resource.state === "installed-by-selected-brew" ? "BREW"
+        : resource.state === "installed-by-dots" ? "NPM"
         : resource.state === "available-externally" ? "EXTERNAL"
         : resource.state === "missing" ? "MISSING" : "BLOCKED";
       const evidence = resource.evidence ? ` at ${hp(resource.evidence, home)}` : "";
       const reason = resource.reason ? `; ${ht(resource.reason, home)}` : "";
-      return `${label} ${resource.kind}:${e(resource.name)}${resource.state === "available-externally" ? " (unmanaged by selected Homebrew)" : ""}${evidence}${reason}`;
+      return `${label} ${resource.kind}:${e(resource.name)}${resource.state === "available-externally" ? (resource.kind === "npm" ? " (outside the dots npm prefix)" : " (unmanaged by selected Homebrew)") : ""}${evidence}${reason}`;
     }),
   ] : ["No package profiles."];
   return panes("Profiles", metadata ? `${e(metadata.description)} [${e(metadata.id)}]` : "No profile", list, detail, state.cursor, width, rowBudget, p);
