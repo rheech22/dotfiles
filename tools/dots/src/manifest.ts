@@ -63,6 +63,12 @@ export const configItems: readonly ConfigItem[] = [
     description: "Herdr configuration",
   },
   {
+    id: "rex",
+    source: ".config/rex",
+    target: ".config/rex",
+    description: "Rex terminal (settle and snooze tabs)",
+  },
+  {
     id: "hunk",
     source: ".config/hunk/config.toml",
     target: ".config/hunk/config.toml",
@@ -143,6 +149,7 @@ export const dependencies: readonly Dependency[] = [
   { id: "lazygit", command: "lazygit", description: "Git TUI", required: false },
   { id: "hunk", command: "hunk", description: "Diff review TUI", required: false },
   { id: "herdr", command: "herdr", description: "Agent terminal", required: false },
+  { id: "rex", command: "rex", description: "Agent terminal", required: false },
   { id: "nvim", command: "nvim", description: "Text editor", required: false },
   { id: "yazi", command: "yazi", description: "File manager", required: false },
 ];
