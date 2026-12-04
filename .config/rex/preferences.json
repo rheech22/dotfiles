@@ -12,6 +12,7 @@
   "Workspace.interfaceStyle": "blendTheme",
   "Workspace.launchKeyboardLayoutID": "com.apple.keylayout.ABC",
   "Workspace.lightThemeID": "coastal-linen",
+  "Workspace.mutedTabs": [],
   "Workspace.notificationPosition": "top-right",
   "Workspace.paneDensity": "comfortable",
   "Workspace.paneHeaderVisibility": "always",
