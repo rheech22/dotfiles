@@ -59,6 +59,8 @@ rex.bind("ctrl+-", "pane.send_key", { key = "ctrl+shift+-" })
 require("settle").register()
 rex.bind("`>a", "settle")
 rex.bind("`>u", "unsettle")
+rex.bind("cmd+w", "close_or_settle")          -- settle instead of closing an agent's last pane
+rex.bind("alt+cmd+w", "close_tab_or_settle")  -- settle instead of closing a tab with an agent
 
 -- Snooze agent tabs (snooze.lua); snooze-daemon.lua wakes them (launchd: dev.rex.snooze-daemon)
 require("snooze").register()

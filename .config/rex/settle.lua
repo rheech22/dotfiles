@@ -5,10 +5,22 @@
 --           sidebar. The tab keeps its label, so it keeps showing the
 --           program's live title.
 -- unsettle: move a parked tab back to the session it came from.
+--
+-- close_or_settle (cmd+w) and close_tab_or_settle (alt+cmd+w) settle a tab
+-- instead of closing it when closing would end an agent: the last pane of the
+-- tab is an agent, or, for a tab close, any pane is. Every pane is kept. Tabs
+-- already in the settled or snoozed session close normally. Other ways of
+-- closing a tab (the sidebar, closing the app window) are not intercepted.
 
 local park = require("park")
 
 local M = {}
+
+-- Foreground commands and program status apps that count as an agent.
+local AGENT_COMMANDS = { claude = true, codex = true }
+local AGENT_APPS = { ["claude-code"] = true, codex = true }
+local LIVE_STATES = { idle = true, working = true, blocked = true }
+local BUCKETS = { settled = true, snoozed = true }
 
 function M.settle(session_id, block_id)
   return park.park(session_id, block_id, "settled", { clear = true })
@@ -16,6 +28,60 @@ end
 
 function M.unsettle(session_id, block_id)
   return park.unpark(session_id, block_id, true)
+end
+
+function M.is_agent(session_id, block_id)
+  local p = park.block_method(session_id, block_id, "process")
+  local fg = p and p.foreground
+  if fg then
+    local command = (fg.argv0 or fg.name or ""):match("([^/]+)$") or ""
+    if AGENT_COMMANDS[command] then return true end
+  end
+  -- done and error records outlive the program, so only live states count.
+  local status = park.block_method(session_id, block_id, "program_status")
+  for _, r in ipairs((status and status.records) or {}) do
+    if LIVE_STATES[r.state] and AGENT_APPS[r.effective_app or r.app or ""] then return true end
+  end
+  return false
+end
+
+-- The tab holding block_id, its blocks (tiled and floating), and the session label.
+local function tab_of(session_id, block_id)
+  local view, err = rex.call("session.view", { session_id = session_id })
+  if err ~= nil then error(err, 0) end
+  for _, w in ipairs(view.windows or {}) do
+    local blocks, holds = {}, false
+    for _, layer in ipairs(w.layers or {}) do
+      for _, b in ipairs(layer.blocks or {}) do
+        table.insert(blocks, b)
+        if b.block_id == block_id then holds = true end
+      end
+    end
+    if holds then return w, blocks, view.label end
+  end
+end
+
+-- Settle instead of closing the focused pane when it is the tab's last pane
+-- and an agent. Returns the settle result, or nil to close normally.
+function M.settle_on_close(session_id, block_id)
+  if not block_id then return nil end
+  local window, blocks, label = tab_of(session_id, block_id)
+  if not window or BUCKETS[label] or #blocks ~= 1 then return nil end
+  if not M.is_agent(session_id, block_id) then return nil end
+  return M.settle(session_id, block_id)
+end
+
+-- Settle instead of closing the tab when any of its panes is an agent.
+function M.settle_on_tab_close(session_id, block_id)
+  if not block_id then return nil end
+  local window, blocks, label = tab_of(session_id, block_id)
+  if not window or BUCKETS[label] then return nil end
+  for _, b in ipairs(blocks) do
+    if b.creator_name == "com.superlogical.terminal" and M.is_agent(session_id, b.block_id) then
+      return M.settle(session_id, block_id)
+    end
+  end
+  return nil
 end
 
 function M.register()
@@ -39,6 +105,28 @@ function M.register()
       local result = M.unsettle(ctx.session_id, ctx.block_id)
       rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id })
       return result
+    end,
+  }
+  rex.action{
+    name = "close_or_settle",
+    title = "Close (Settle Agent Tabs)",
+    description = "Close the focused pane; settle the tab instead if this would close an agent's last pane",
+    keywords = "close pane settle",
+    run = function(ctx)
+      local result = M.settle_on_close(ctx.session_id, ctx.block_id)
+      if result then return result end
+      rex.client.queue("client.close")
+    end,
+  }
+  rex.action{
+    name = "close_tab_or_settle",
+    title = "Close Tab (Settle Agent Tabs)",
+    description = "Close the tab; settle it with all its panes instead if any pane is an agent",
+    keywords = "close tab settle",
+    run = function(ctx)
+      local result = M.settle_on_tab_close(ctx.session_id, ctx.block_id)
+      if result then return result end
+      rex.client.queue("client.tab.close")
     end,
   }
 end

@@ -84,7 +84,7 @@ function M.write_status(session_id, block_id, body)
   return true
 end
 
-local function block_method(session_id, block_id, method)
+function M.block_method(session_id, block_id, method)
   return rex.call("block.method", {
     session_id = session_id, block_id = block_id, method = method, args = {},
   })
@@ -97,14 +97,14 @@ function M.display_name(session_id, window)
   if label ~= "" and not label:match("^Window %x+$") then return label end
   local id = window.focused_block_id
   if not id then return label end
-  local t = block_method(session_id, id, "title")
+  local t = M.block_method(session_id, id, "title")
   if t and t.title and t.title ~= "" then return t.title end
   for _, layer in ipairs(window.layers or {}) do
     for _, b in ipairs(layer.blocks or {}) do
       if b.block_id == id and b.label and b.label ~= "" then return b.label end
     end
   end
-  local p = block_method(session_id, id, "process")
+  local p = M.block_method(session_id, id, "process")
   local fg = p and p.foreground
   if fg and fg.name then
     local home = os.getenv("HOME") or ""
