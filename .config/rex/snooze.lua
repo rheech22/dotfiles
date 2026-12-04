@@ -4,7 +4,7 @@
 --         "snoozed" session, labelled with its wake time ("~17:45 title").
 --         Snoozing a tab that is already snoozed changes its wake time.
 --         Unpark it early with the unretire action.
--- wake:   snooze-daemon.lua calls M.wake_due every few seconds. A tab whose
+-- wake:   park-daemon.lua calls M.wake_due every few seconds. A tab whose
 --         time is up goes back to its session with its own label and a "done"
 --         status, so it shows in Activity (and as a notification) again.
 

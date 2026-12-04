@@ -99,6 +99,6 @@ rex.action {
 }
 rex.bind("`>d", "usage_dashboard")
 
--- Snooze agent tabs (snooze.lua); snooze-daemon.lua wakes them (launchd: dev.rex.snooze-daemon)
+-- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
 rex.bind("`>s", "snooze")

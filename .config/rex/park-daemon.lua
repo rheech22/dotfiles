@@ -1,5 +1,5 @@
--- Background upkeep for retire and snooze. Runs until stopped:
---   rex do ~/.config/rex/snooze-daemon.lua --all
+-- Background upkeep for retired and snoozed tabs (park.lua). Runs until stopped:
+--   rex do ~/.config/rex/park-daemon.lua --all
 -- Not loaded by init.lua: the configuration file can't run timers.
 --
 -- It keeps the "snoozed" and "retired" sessions last in the sidebar, in that
@@ -19,7 +19,7 @@ local TAIL = { "snoozed", "retired" }
 local function attach(session_id)
   local _, err = rex.session.attach{ session_id = session_id }
   if err ~= nil then
-    rex.log("warn", "snooze-daemon: attach failed: " .. tostring(err))
+    rex.log("warn", "park-daemon: attach failed: " .. tostring(err))
     return false
   end
   return true
@@ -54,8 +54,8 @@ local function restore_labels()
     for _, s in ipairs((list and list.sessions) or {}) do
       if id and s.session_id == id and s.label ~= bucket and attach(id) then
         local _, err = rex.call("session.set_label", { session_id = id, label = bucket })
-        if err ~= nil then rex.log("warn", "snooze-daemon: relabel failed: " .. tostring(err))
-        else rex.log("info", "snooze-daemon: restored label " .. bucket) end
+        if err ~= nil then rex.log("warn", "park-daemon: relabel failed: " .. tostring(err))
+        else rex.log("info", "park-daemon: restored label " .. bucket) end
       end
     end
   end
@@ -66,15 +66,15 @@ local function wake()
   if not sid or not attach(sid) then return end
   local woke = snooze.wake_due(sid)
   if #woke > 0 then
-    rex.log("info", "snooze-daemon: woke " .. table.concat(woke, ", "))
+    rex.log("info", "park-daemon: woke " .. table.concat(woke, ", "))
   end
 end
 
 local function tick()
   local ok, err = pcall(keep_buckets_last)
-  if not ok then rex.log("warn", "snooze-daemon: ordering failed: " .. tostring(err)) end
+  if not ok then rex.log("warn", "park-daemon: ordering failed: " .. tostring(err)) end
   ok, err = pcall(restore_labels)
-  if not ok then rex.log("warn", "snooze-daemon: relabel failed: " .. tostring(err)) end
+  if not ok then rex.log("warn", "park-daemon: relabel failed: " .. tostring(err)) end
   wake()
 end
 
@@ -83,7 +83,7 @@ end
 -- in place and does nothing.
 local function reorder()
   local ok, err = pcall(keep_buckets_last)
-  if not ok then rex.log("warn", "snooze-daemon: ordering failed: " .. tostring(err)) end
+  if not ok then rex.log("warn", "park-daemon: ordering failed: " .. tostring(err)) end
 end
 rex.on("session_created", reorder)
 rex.on("session_moved", reorder)

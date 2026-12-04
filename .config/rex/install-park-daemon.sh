@@ -1,23 +1,28 @@
 #!/bin/sh
 #
-# Install the LaunchAgent that runs snooze-daemon.lua, which wakes snoozed Rex
-# tabs when their time is up. The plist holds absolute paths for this machine
+# Install the LaunchAgent that runs park-daemon.lua, which keeps the retired and
+# snoozed Rex sessions in order and wakes snoozed tabs when their time is up. The plist holds absolute paths for this machine
 # (home directory, rex binary), so it is generated here instead of linked.
 #
-#   .config/rex/install-snooze-daemon.sh            install or reinstall
-#   .config/rex/install-snooze-daemon.sh --remove   stop and remove
+#   .config/rex/install-park-daemon.sh            install or reinstall
+#   .config/rex/install-park-daemon.sh --remove   stop and remove
 #
-# Log: ~/Library/Logs/rex-snooze-daemon.log
+# Log: ~/Library/Logs/rex-park-daemon.log
 
 set -eu
 
-label=dev.rex.snooze-daemon
+label=dev.rex.park-daemon
+# The daemon was called snooze-daemon before it took over retired tabs too.
+legacy=dev.rex.snooze-daemon
 plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 
-if launchctl print "$domain/$label" >/dev/null 2>&1; then
-  launchctl bootout "$domain/$label"
-fi
+for old in "$label" "$legacy"; do
+  if launchctl print "$domain/$old" >/dev/null 2>&1; then
+    launchctl bootout "$domain/$old"
+  fi
+done
+rm -f "$HOME/Library/LaunchAgents/$legacy.plist"
 
 if [ "${1:-}" = "--remove" ]; then
   rm -f "$plist"
@@ -26,7 +31,7 @@ if [ "${1:-}" = "--remove" ]; then
 fi
 
 rex=$(command -v rex) || { echo "rex is not on PATH" >&2; exit 1; }
-script="$HOME/.config/rex/snooze-daemon.lua"
+script="$HOME/.config/rex/park-daemon.lua"
 [ -f "$script" ] || { echo "missing $script; link the rex config first" >&2; exit 1; }
 
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
@@ -56,9 +61,9 @@ cat >"$plist" <<EOF
   <key>ThrottleInterval</key>
   <integer>30</integer>
   <key>StandardOutPath</key>
-  <string>$HOME/Library/Logs/rex-snooze-daemon.log</string>
+  <string>$HOME/Library/Logs/rex-park-daemon.log</string>
   <key>StandardErrorPath</key>
-  <string>$HOME/Library/Logs/rex-snooze-daemon.log</string>
+  <string>$HOME/Library/Logs/rex-park-daemon.log</string>
 </dict>
 </plist>
 EOF

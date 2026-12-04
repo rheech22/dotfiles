@@ -6,7 +6,7 @@
 -- retire.lua and snooze.lua are built on this.
 --
 -- Buckets are found by the session ID recorded in buckets.json, not by label:
--- an agent running in a parked tab can rename its session. snooze-daemon.lua
+-- an agent running in a parked tab can rename its session. park-daemon.lua
 -- puts a renamed bucket's label back.
 --
 -- Rex has no API to clear another terminal's program status, so clear_status
@@ -179,7 +179,7 @@ function M.bucket_session(bucket, create)
     if s.label == bucket or (old and s.label == old) then found = s.session_id break end
   end
   if not found and create then
-    -- snooze-daemon.lua moves bucket sessions to the bottom of the sidebar.
+    -- park-daemon.lua moves bucket sessions to the bottom of the sidebar.
     found = must(rex.call("session.create", { label = bucket })).session_id
   end
   if found and found ~= recorded then

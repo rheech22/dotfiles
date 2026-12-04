@@ -16,7 +16,7 @@
 
 - 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다. 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다.
 - `retired`·`snoozed` 세션은 이름이 아니라 `~/.local/state/rex/buckets.json`에 기록한 세션 ID로 찾는다. 정리된 탭의 에이전트가 세션 이름을 바꿔도 그 세션을 계속 bucket으로 다룬다.
-- 데몬(`snooze-daemon.lua`, LaunchAgent `dev.rex.snooze-daemon`)이 snooze 복귀, 세션 정렬(`snoozed`, `retired`를 맨 아래 유지), 바뀐 bucket 세션 이름 복원을 맡는다. 세션 이름 변경은 그 세션에 attach한 스크립트만 할 수 있어 데몬이 맡는다. 로그는 `~/Library/Logs/rex-snooze-daemon.log`다.
+- 데몬(`park-daemon.lua`, LaunchAgent `dev.rex.park-daemon`, 설치 `install-park-daemon.sh`)이 snooze 복귀, 세션 정렬(`snoozed`, `retired`를 맨 아래 유지), 바뀐 bucket 세션 이름 복원을 맡는다. 세션 이름 변경은 그 세션에 attach한 스크립트만 할 수 있어 데몬이 맡는다. 로그는 `~/Library/Logs/rex-park-daemon.log`다.
 - `retire.lua`의 에이전트 판별 목록:
   - `AGENT_COMMANDS`: `claude`, `codex`, `agy`
   - `AGENT_APPS` (Program Status OSC 7501): `claude-code`, `codex`, `antigravity` (`agy`는 foreground `agy`, Program Status `app: "antigravity"` 보고를 실측 확인함)
