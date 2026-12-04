@@ -1,7 +1,7 @@
 {
   "Workspace.activityGrouping": "priority",
   "Workspace.animationStyle": "snappy",
-  "Workspace.appearance": "dark",
+  "Workspace.appearance": "light",
   "Workspace.cursorShader": "warp",
   "Workspace.cursorShadersEnabled": true,
   "Workspace.darkThemeID": "merino-dark",
