@@ -42,6 +42,7 @@ cat >"$plist" <<EOF
     <string>$rex</string>
     <string>do</string>
     <string>$script</string>
+    <string>--all</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

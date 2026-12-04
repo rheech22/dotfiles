@@ -125,15 +125,14 @@ local function sessions()
   return must(rex.call("session.list", {})).sessions or {}
 end
 
--- The session for a bucket, created at the bottom of the sidebar if missing.
+-- The session for a bucket, created if missing.
 function M.bucket_session(bucket, create)
   for _, s in ipairs(sessions()) do
     if s.label == bucket then return s.session_id end
   end
   if not create then return nil end
-  local created = must(rex.call("session.create", { label = bucket }))
-  rex.call("session.move", { session_id = created.session_id })
-  return created.session_id
+  -- snooze-daemon.lua moves bucket sessions to the bottom of the sidebar.
+  return must(rex.call("session.create", { label = bucket })).session_id
 end
 
 -- Move the tab holding block_id into bucket.
