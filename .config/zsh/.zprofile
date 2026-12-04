@@ -34,6 +34,11 @@ esac
 # opencode
 export PATH=$HOME/.opencode/bin:$PATH
 
+# Rex는 Ghostty 엔진으로 kitty graphics를 그리지만 Claude Code의 이미지 지원 터미널 목록에 없다.
+if [ "${TERM_PROGRAM:-}" = rex ]; then
+  export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+fi
+
 # Check if .zprofile.local exists and source it
 if [ -f "$HOME/.config/zsh/.zprofile.local" ]; then
   source "$HOME/.config/zsh/.zprofile.local"
