@@ -55,7 +55,7 @@ cat >"$plist" <<EOF
   <key>StartInterval</key>
   <integer>300</integer>
   <key>ThrottleInterval</key>
-  <integer>60</integer>
+  <integer>300</integer>
   <key>StandardOutPath</key>
   <string>$HOME/Library/Logs/rex-prefs-sync.log</string>
   <key>StandardErrorPath</key>
