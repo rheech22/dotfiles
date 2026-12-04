@@ -9,6 +9,7 @@
 | `` ` a `` | **Retire**: 탭의 Activity 표시를 지우고 `retired` 세션으로 이동 |
 | `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 탭 이름이 `~HH:MM 제목`으로 바뀌고 시각이 되면 원래 세션으로 복귀해 `done` 상태로 표시 |
 | `` ` u `` | `retired` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
+| (자동) | `retired`나 `snoozed` 탭에서 대화를 이어 가면(에이전트가 새로 작업하거나 승인을 기다리면) 데몬이 5초 안에 원래 세션으로 되돌리고 snooze 예약을 지운다. 작업 중에 retire한 탭은 그 작업이 끝나도 남고, 그 뒤의 새 작업부터 되돌린다 |
 | (에이전트) | 하네스 `rex-tabs` 스킬이 `rex do retire\|retire_pane\|unretire -s <pane> -b <pane>`과 `rex do snooze ... at=2h`로 같은 동작을 부른다. `at`(`20m`, `3h30m`, `1d`, `14:30`, `evening`, `tomorrow`, `next_week`)을 주면 시각 선택 창 없이 미룬다. CLI 호출(origin `api`)에서는 세션 선택·접기 같은 앱 화면 동작을 건너뛴다 |
 | (액션 `retire_pane`) | pane 하나를 자기 탭으로 떼어 retire. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do retire_pane -b <pane>`으로 부른다 |
 | `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 retire |

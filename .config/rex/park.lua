@@ -208,6 +208,29 @@ function M.bucket_of(session_id, label)
   return label
 end
 
+-- A parked tab comes back on its own once its agent starts something new: the
+-- person typed into it, or it needs an answer. Parking clears the status, so an
+-- idle agent reports nothing until its next turn. An agent parked mid-task keeps
+-- working where it is; only a turn after it has gone idle brings it back.
+local RANK = { none = 0, idle = 1, done = 2, error = 2, working = 3, blocked = 4 }
+-- States that mean something happened in the tab; idle alone does not.
+local ACTIVE = { working = true, blocked = true, done = true, error = true }
+
+-- The tab's most pressing status and the time of its latest status update.
+-- A turn can start and finish between two checks, so the update time, not the
+-- state, tells whether anything happened.
+local function tab_state(session_id, window)
+  local best, mark = "none", nil
+  for _, id in ipairs(M.terminal_blocks(window)) do
+    local status = M.block_method(session_id, id, "program_status")
+    for _, r in ipairs((status and status.records) or {}) do
+      if RANK[r.state] and RANK[r.state] > RANK[best] then best = r.state end
+      if r.updated_at and (mark == nil or r.updated_at > mark) then mark = r.updated_at end
+    end
+  end
+  return best, mark
+end
+
 -- Move the tab holding block_id into bucket.
 -- opts.clear clears the tab's program status; opts.meta is stored with it.
 -- opts.label(name) returns a label to show while parked; the original label
@@ -221,12 +244,14 @@ function M.park(session_id, block_id, bucket, opts)
   local target = M.bucket_session(bucket, true)
   if target == session_id then error("park: this tab is already " .. bucket, 0) end
 
+  -- Read before clearing: return_active needs to know whether the agent was mid-task.
+  local parked_state = tab_state(session_id, window)
   if opts.clear then
     for _, id in ipairs(M.terminal_blocks(window)) do M.write_status(session_id, id, "state=clear") end
   end
 
   local state = M.load_state()
-  local entry = { bucket = bucket, from = session_id, from_label = view.label }
+  local entry = { bucket = bucket, from = session_id, from_label = view.label, parked_state = parked_state }
   for k, v in pairs(opts.meta or {}) do entry[k] = v end
   if opts.label then
     entry.label = window.label or ""
@@ -293,6 +318,52 @@ function M.unpark_window(session_id, window_id, focus)
   state[window_id] = nil
   M.save_state(state)
   return { window_id = window_id, session_id = dest, entry = entry, blocks = M.terminal_blocks(window) }
+end
+
+-- Move parked tabs whose agent became active back to where they came from.
+-- Returns the window IDs it moved. The caller must be attached to the session.
+-- Records of retired tabs closed by hand are dropped here; snoozed ones are
+-- dropped when they are due (snooze.lua).
+function M.return_active(bucket, bucket_session_id)
+  local view = rex.call("session.view", { session_id = bucket_session_id })
+  if not view then return {} end
+  local state = M.load_state()
+  local changed, back = false, {}
+  local present = {}
+  for _, w in ipairs(view.windows or {}) do present[w.window_id] = true end
+  if bucket == "retired" then
+    for window_id, entry in pairs(state) do
+      if (entry.bucket == bucket or entry.bucket == RENAMED[bucket]) and not present[window_id] then
+        state[window_id] = nil
+        changed = true
+      end
+    end
+  end
+  for _, w in ipairs(view.windows or {}) do
+    local entry = state[w.window_id]
+    local now, mark = "none", nil
+    if entry then now, mark = tab_state(bucket_session_id, w) end
+    -- Parking cleared the status, so any update since is new.
+    if entry and mark and mark ~= entry.seen then
+      entry.seen = mark
+      changed = true
+      if entry.parked_state == "working" and not entry.idle_seen then
+        -- Still the task it was parked in: wait for it to end, unless it needs an answer.
+        if now == "blocked" then table.insert(back, w.window_id)
+        elseif now ~= "working" then entry.idle_seen = true end
+      elseif ACTIVE[now] then
+        table.insert(back, w.window_id)
+      end
+    end
+  end
+  if changed then M.save_state(state) end
+  local moved = {}
+  for _, window_id in ipairs(back) do
+    local ok, err = pcall(M.unpark_window, bucket_session_id, window_id, false)
+    if ok then table.insert(moved, window_id)
+    else rex.log("warn", "park: couldn't bring back " .. window_id .. ": " .. tostring(err)) end
+  end
+  return moved
 end
 
 -- Unpark the tab holding block_id.
