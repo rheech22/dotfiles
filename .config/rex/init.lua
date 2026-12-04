@@ -55,6 +55,29 @@ rex.bind("ctrl+7", "pane.send_key", { key = "ctrl+shift+-" })
 rex.bind("ctrl+8", "pane.send_key", { key = "backspace" })
 rex.bind("ctrl+-", "pane.send_key", { key = "ctrl+shift+-" })
 
+-- Page scrolling actions for Rex's shortcut editor.
+local function register_page_scroll(direction, title)
+  local action = "scroll_active_pane_" .. direction
+
+  rex.action {
+    name = action,
+    title = title,
+    repeats = true,
+    run = function()
+      local modes = rex.block.call("com.superlogical.terminal", "modes")
+      if modes and modes.screen == "alternate" then
+        local key = direction == "up" and "pageup" or "pagedown"
+        rex.client.queue("pane.send_key", { key = key })
+      else
+        rex.client.queue("client.scroll.page_" .. direction)
+      end
+    end,
+  }
+end
+
+register_page_scroll("up", "Scroll Active Pane Up")
+register_page_scroll("down", "Scroll Active Pane Down")
+
 -- Settle / unsettle agent tabs (settle.lua)
 require("settle").register()
 rex.bind("`>a", "settle")
