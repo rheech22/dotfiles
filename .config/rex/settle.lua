@@ -61,6 +61,34 @@ local function tab_of(session_id, block_id)
   end
 end
 
+-- Settle one pane without its tab: a pane that shares a tab is first moved
+-- into a tab of its own, then that tab is settled. Agents delegated to a side
+-- pane (the harness delegate skill) use this when they finish.
+function M.settle_pane(session_id, block_id)
+  local window, blocks = tab_of(session_id, block_id)
+  if not window then error("settle_pane: no tab holds the pane", 0) end
+  if #blocks > 1 then
+    local label
+    for _, b in ipairs(blocks) do
+      if b.block_id == block_id then label = b.label end
+    end
+    -- Rex places an existing block only beside another block, so the new tab
+    -- starts with a placeholder shell that is closed once the pane is in.
+    local created, err = rex.call("session.new_window", {
+      session_id = session_id, focus = false, window_label = label,
+      layout = { block = { flavor = "com.superlogical.terminal.shell" } },
+    })
+    if err ~= nil then error(err, 0) end
+    local placeholder = created.block_ids[1]
+    local _, move_err = rex.call("session.move_block", {
+      session_id = session_id, block_id = block_id, anchor_block_id = placeholder,
+    })
+    rex.call("block.close", { session_id = session_id, block_id = placeholder })
+    if move_err ~= nil then error(move_err, 0) end
+  end
+  return M.settle(session_id, block_id)
+end
+
 -- Settle instead of closing the focused pane when it is the tab's last pane
 -- and an agent. Returns the settle result, or nil to close normally.
 function M.settle_on_close(session_id, block_id)
@@ -94,6 +122,15 @@ function M.register()
       local result = M.settle(ctx.session_id, ctx.block_id)
       rex.client.queue("session.collapse", { session_id = result.bucket_session_id })
       return result
+    end,
+  }
+  rex.action{
+    name = "settle_pane",
+    title = "Settle Pane",
+    description = "Move the pane into a tab of its own and settle that tab",
+    keywords = "archive done resolve delegate",
+    run = function(ctx)
+      return M.settle_pane(ctx.session_id, ctx.block_id)
     end,
   }
   rex.action{

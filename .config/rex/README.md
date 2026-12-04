@@ -9,6 +9,7 @@
 | `` ` a `` | **Settle**: 탭의 Activity 표시를 지우고 `settled` 세션으로 이동 |
 | `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 탭 이름이 `~HH:MM 제목`으로 바뀌고 시각이 되면 원래 세션으로 복귀해 `done` 상태로 표시 |
 | `` ` u `` | `settled` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
+| (액션 `settle_pane`) | pane 하나를 자기 탭으로 떼어 settle. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do settle_pane -b <pane>`으로 부른다 |
 | `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 settle |
 
 - 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다.
