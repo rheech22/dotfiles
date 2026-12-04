@@ -154,7 +154,7 @@ function M.park(session_id, block_id, bucket, opts)
   end
 
   local state = M.load_state()
-  local entry = { bucket = bucket, from = session_id }
+  local entry = { bucket = bucket, from = session_id, from_label = view.label }
   for k, v in pairs(opts.meta or {}) do entry[k] = v end
   if opts.label then
     entry.label = window.label or ""
@@ -185,9 +185,19 @@ function M.unpark_window(session_id, window_id, focus)
     entry = { bucket = view.label }
   end
 
+  -- Rex destroys a session when its last tab leaves, so the original session
+  -- may be gone; bring it back under its old label.
   local dest = nil
   for _, s in ipairs(sessions()) do
     if s.session_id == entry.from then dest = s.session_id end
+  end
+  if not dest and entry.from_label then
+    for _, s in ipairs(sessions()) do
+      if s.label == entry.from_label then dest = s.session_id end
+    end
+    if not dest then
+      dest = must(rex.call("session.create", { label = entry.from_label })).session_id
+    end
   end
   if not dest then
     for _, s in ipairs(sessions()) do
