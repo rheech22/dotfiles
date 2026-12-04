@@ -67,26 +67,36 @@ end
 function M.settle_pane(session_id, block_id)
   local window, blocks = tab_of(session_id, block_id)
   if not window then error("settle_pane: no tab holds the pane", 0) end
-  if #blocks > 1 then
-    local label
-    for _, b in ipairs(blocks) do
-      if b.block_id == block_id then label = b.label end
-    end
-    -- Rex places an existing block only beside another block, so the new tab
-    -- starts with a placeholder shell that is closed once the pane is in.
-    local created, err = rex.call("session.new_window", {
-      session_id = session_id, focus = false, window_label = label,
-      layout = { block = { flavor = "com.superlogical.terminal.shell" } },
-    })
-    if err ~= nil then error(err, 0) end
-    local placeholder = created.block_ids[1]
-    local _, move_err = rex.call("session.move_block", {
-      session_id = session_id, block_id = block_id, anchor_block_id = placeholder,
-    })
-    rex.call("block.close", { session_id = session_id, block_id = placeholder })
-    if move_err ~= nil then error(move_err, 0) end
+  if #blocks == 1 then return M.settle(session_id, block_id) end
+
+  local label
+  for _, b in ipairs(blocks) do
+    if b.block_id == block_id then label = b.label end
   end
-  return M.settle(session_id, block_id)
+  -- Moving a focused pane makes its new tab active, so the tab the user was
+  -- on is brought back once the pane has left.
+  local view = rex.call("session.view", { session_id = session_id })
+  local active = view and view.active_window_id
+
+  -- Rex places an existing block only beside another block, so the new tab
+  -- starts with a placeholder shell that is closed once the pane is in.
+  local created, err = rex.call("session.new_window", {
+    session_id = session_id, focus = false, window_label = label,
+    layout = { block = { flavor = "com.superlogical.terminal.shell" } },
+  })
+  if err ~= nil then error(err, 0) end
+  local placeholder = created.block_ids[1]
+  local _, move_err = rex.call("session.move_block", {
+    session_id = session_id, block_id = block_id, anchor_block_id = placeholder,
+  })
+  local _, close_err = rex.call("block.close", { session_id = session_id, block_id = placeholder })
+  if move_err ~= nil then error(move_err, 0) end
+  -- Settling now would carry the placeholder into settled with the pane.
+  if close_err ~= nil then error("settle_pane: could not close the placeholder shell: " .. tostring(close_err), 0) end
+
+  local result = M.settle(session_id, block_id)
+  if active then rex.call("session.focus_window", { session_id = session_id, window_id = active }) end
+  return result
 end
 
 -- Settle instead of closing the focused pane when it is the tab's last pane
