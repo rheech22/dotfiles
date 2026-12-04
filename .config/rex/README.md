@@ -1,0 +1,27 @@
+# Rex 설정과 확장
+
+원본은 `~/dotfiles/.config/rex`이며 `~/.config/rex`로 링크한다. 기본 `rex` CLI 사용법은 `rex` skill과 `rex __internal skill`을 따르고, 이 문서는 직접 만든 확장과 Lua API 주의사항만 정리한다.
+
+## 단축키와 확장 구조
+
+| 단축키 | 동작 |
+| --- | --- |
+| `` ` a `` | **Settle**: 탭의 Activity 표시를 지우고 `settled` 세션으로 이동 |
+| `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 탭 이름이 `~HH:MM 제목`으로 바뀌고 시각이 되면 원래 세션으로 복귀해 `done` 상태로 표시 |
+| `` ` u `` | `settled` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
+| `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 settle |
+
+- 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다.
+- 데몬(`snooze-daemon.lua`, LaunchAgent `dev.rex.snooze-daemon`)이 snooze 복귀와 세션 정렬(`snoozed`, `settled`를 맨 아래 유지)을 맡는다. 로그는 `~/Library/Logs/rex-snooze-daemon.log`다.
+- `settle.lua`의 에이전트 판별 목록:
+  - `AGENT_COMMANDS`: `claude`, `codex`, `agy`
+  - `AGENT_APPS` (Program Status OSC 7501): `claude-code`, `codex`, `antigravity` (`agy`는 foreground `agy`, Program Status `app: "antigravity"` 보고를 실측 확인함)
+
+## Rex Lua API 주의사항
+
+- 다른 pane의 Program Status(OSC 7501)를 지우는 API가 없으므로 해당 pane의 tty에 OSC를 직접 쓴다.
+- `rex.block.call`은 스크립트 자신의 세션에만 닿는다. 다른 세션의 block은 `rex.call("block.method", { session_id = ... })`를 쓴다.
+- 다른 세션에 작용하는 호출(`session.move`, `block.method` 등)은 먼저 `rex.session.attach`를 호출해야 한다.
+- `rex.bind`는 대문자 키를 소문자로 처리한다(`` `>S `` = `` `>s ``). `rex.action`의 `keywords`는 문자열이어야 한다.
+- `init.lua`에서는 이벤트와 타이머를 쓸 수 없고 `rex do` 스크립트에서만 동작한다. 서버 이벤트를 받으려면 `--all`로 실행한다. `session_moved` 이벤트는 공식 문서에 없지만 실제로 발행된다.
+- Rex는 마지막 탭이 빠진 세션을 자동으로 제거한다.

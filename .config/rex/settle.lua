@@ -17,8 +17,8 @@ local park = require("park")
 local M = {}
 
 -- Foreground commands and program status apps that count as an agent.
-local AGENT_COMMANDS = { claude = true, codex = true }
-local AGENT_APPS = { ["claude-code"] = true, codex = true }
+local AGENT_COMMANDS = { claude = true, codex = true, agy = true }
+local AGENT_APPS = { ["claude-code"] = true, codex = true, antigravity = true }
 local LIVE_STATES = { idle = true, working = true, blocked = true }
 local BUCKETS = { settled = true, snoozed = true }
 
