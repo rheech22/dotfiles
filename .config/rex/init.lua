@@ -103,3 +103,16 @@ rex.bind("`>d", "usage_dashboard")
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
 rex.bind("`>s", "snooze")
+
+-- Worktree GC (worktree-gc.py; daily launchd: dev.rex.worktree-gc)
+rex.action {
+  name = "worktree_gc",
+  title = "Worktree GC (Run Safe Cleanup)",
+  description = "Remove cold gitignored build caches and clean merged/gone worktrees and local branches",
+  keywords = "worktree git gc clean branch cache disk",
+  run = function()
+    local script = (os.getenv("HOME") or "") .. "/.config/rex/worktree-gc.py"
+    local r = rex.exec({ "/usr/bin/python3", script, "gc" })
+    if not (r and r.ok) then error("worktree-gc failed: " .. tostring(r and (r.stderr or r.error)), 0) end
+  end,
+}

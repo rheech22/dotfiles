@@ -28,6 +28,14 @@
 - LaunchAgent(`dev.rex.prefs-sync`, `install-prefs-sync.sh`)가 `com.superlogical.rex.plist`와 `shortcuts.json` 변경을 감시(5분 디바운스 + 5분 주기 보조 확인)해 `sync-preferences.py export --commit`을 실행한다. `master` 브랜치이고 진행 중인 git 작업이나 다른 staged 변경이 없을 때만 해당 스냅샷 파일만 로컬 커밋하며 push는 하지 않는다. 로그는 `~/Library/Logs/rex-prefs-sync.log`다.
 - 수동 확인과 복원: `sync-preferences.py status`, `sync-preferences.py export`, `sync-preferences.py apply [--dry-run]` (적용 후 Rex 재시작 필요).
 
+## Worktree 정리 (`worktree-gc.py`)
+
+- `~/Works`·`~/Projects` 아래 git 저장소의 linked worktree와 병합된 로컬 브랜치를 2단계로 정리한다.
+  - **Cold GC** (기본 3일 미사용, 비활성·unlocked): `.next`, `build`, `.dart_tool`, `storybook-static`, `.turbo`, `target` 등 `git check-ignore`로 확인된 재생 가능 캐시·빌드 산출물만 삭제한다.
+  - **Safe Full GC**: `git worktree lock` 없음, `git status` clean, `.worktree-carry`의 `copy` 항목이 `main`과 동일, 활성 프로세스 cwd 미점유(`lsof`), 보호 브랜치(`main`·`master`·`stage`·`prod`·`develop`)가 아니며 병합(`merge-base`·`gh pr merged`) 또는 원격 `[gone]` 상태일 때만 worktree와 로컬 브랜치를 제거한다.
+- LaunchAgent(`dev.rex.worktree-gc`, `install-worktree-gc.sh`)가 하루 1회 `worktree-gc.py gc --fetch`를 실행한다. 로그는 `~/Library/Logs/rex-worktree-gc.log`다.
+- 수동 확인과 실행: `worktree-gc.py status`, `worktree-gc.py gc --dry-run`, 또는 Rex 명령 팔레트 `Worktree GC (Run Safe Cleanup)` (`worktree_gc`).
+
 ## Rex Lua API 주의사항
 
 - 다른 pane의 Program Status(OSC 7501)를 지우는 API가 없으므로 해당 pane의 tty에 OSC를 직접 쓴다.
