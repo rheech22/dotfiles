@@ -380,21 +380,8 @@ local voiceActions = {
   end,
 }
 
-local routerPath = os.getenv("HOME") .. "/.config/whisper-voice/router.lua"
-local routerStarted, routerError = xpcall(function()
-  local whisperVoiceRouter = dofile(routerPath)
-  assert(type(whisperVoiceRouter) == "table", "router module must return a table")
-  assert(type(whisperVoiceRouter.start) == "function", "router.start must be a function")
-  whisperVoiceRouter.start({
-    voiceActions = voiceActions,
-    pasteText = pasteText,
-    alert = hs.alert.show,
-  })
-end, debug.traceback)
-if not routerStarted then
-  hs.alert.show("Unable to load Whisper Voice router")
-  hs.printf("Whisper Voice router load failed: %s", routerError)
-end
+local dictation = dofile(hs.configdir .. "/hex_dictation.lua")
+hexDictation = dictation.bind(voiceActions, pasteText)
 
 applicationWatcher = hs.application.watcher.new(function(_, event, application)
   if event ~= hs.application.watcher.activated or not application then

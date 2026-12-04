@@ -113,12 +113,6 @@ export const configItems: readonly ConfigItem[] = [
     description: "Ripgrep configuration",
   },
   {
-    id: "whisper-voice",
-    source: ".config/whisper-voice",
-    target: ".config/whisper-voice",
-    description: "Whisper Voice routing",
-  },
-  {
     id: "hammerspoon",
     source: ".hammerspoon",
     target: ".hammerspoon",
