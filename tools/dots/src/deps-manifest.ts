@@ -26,7 +26,8 @@ const descriptions: Readonly<Record<string, string>> = {
   sevenzip: "Archive utility", jq: "JSON processor", poppler: "PDF utilities", resvg: "SVG renderer",
   imagemagick: "Image toolkit", exiftool: "Media metadata utility", mpv: "Media player",
   "media-info": "Media metadata inspector", "claude-code": "Claude coding agent",
-  "antigravity-cli": "Google Antigravity coding agent",
+  "antigravity-cli": "Google Antigravity coding agent", "agent-browser": "Browser automation CLI for agents",
+  "agent-desktop": "Desktop app automation CLI for agents",
   hammerspoon: "macOS automation", "google-chrome": "Google Chrome browser", figma: "Figma design app",
   fnm: "Node.js version manager",
 };
@@ -76,7 +77,11 @@ export const dependencyProfiles: readonly DependencyProfile[] = [
     description: "Rich preview support for Yazi",
     resources: formulae("ffmpeg", "sevenzip", "jq", "poppler", "resvg", "imagemagick", "exiftool", "mpv", "media-info"),
   },
-  { id: "ai", description: "AI coding tools", resources: casks("claude-code", "antigravity-cli") },
+  {
+    id: "ai",
+    description: "AI coding agents and their automation tools",
+    resources: [...casks("claude-code", "antigravity-cli"), ...formulae("agent-browser", "agent-desktop")],
+  },
   { id: "macos", description: "macOS desktop applications", resources: casks("hammerspoon", "google-chrome", "figma"), platforms: ["darwin"] },
   { id: "runtime", description: "Language runtime management", resources: formulae("fnm") },
 ];
