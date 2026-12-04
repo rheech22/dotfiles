@@ -5,6 +5,10 @@
 -- where it came from in ~/.local/state/rex/park.json. Unparking moves it back.
 -- settle.lua and snooze.lua are built on this.
 --
+-- Buckets are found by the session ID recorded in buckets.json, not by label:
+-- an agent running in a parked tab can rename its session. snooze-daemon.lua
+-- puts a renamed bucket's label back.
+--
 -- Rex has no API to clear another terminal's program status, so clear_status
 -- writes an OSC 7501 clear straight to the pane's tty. Replace it if Rex adds one.
 
@@ -14,14 +18,17 @@ local TERMINAL = "com.superlogical.terminal"
 local LEGACY_MARK = "✓ " -- label prefix the first version of settle added
 local STATE_DIR = (os.getenv("HOME") or "") .. "/.local/state/rex"
 local STATE_PATH = STATE_DIR .. "/park.json"
+local BUCKETS_PATH = STATE_DIR .. "/buckets.json"
+
+M.BUCKETS = { settled = true, snoozed = true }
 
 local function must(result, err)
   if err ~= nil then error(err, 0) end
   return result
 end
 
-function M.load_state()
-  local f = io.open(STATE_PATH, "r")
+local function read_json(path)
+  local f = io.open(path, "r")
   if not f then return {} end
   local text = f:read("*a")
   f:close()
@@ -30,12 +37,36 @@ function M.load_state()
   return {}
 end
 
-function M.save_state(state)
+-- Write to a temporary file in the same directory, then rename over the target,
+-- so a reader never sees a half-written file and a failed write keeps the old one.
+local function write_json(path, value)
   rex.exec({ "mkdir", "-p", STATE_DIR })
-  local f, err = io.open(STATE_PATH, "w")
-  if not f then error("park: cannot write state: " .. tostring(err), 0) end
-  f:write(rex.json.encode(state))
+  -- A table's address differs between processes, so concurrent writers (the daemon
+  -- and an action) never share a temporary file even when the clock and an
+  -- unseeded math.random agree.
+  local unique = tostring({}):match("0x%x+") or tostring(math.random(1, 1e9))
+  local tmp = string.format("%s.%d.%s.tmp", path, os.time(), unique)
+  local f, err = io.open(tmp, "w")
+  if not f then error("park: cannot write " .. path .. ": " .. tostring(err), 0) end
+  local ok, write_err = f:write(rex.json.encode(value))
   f:close()
+  if not ok then
+    os.remove(tmp)
+    error("park: cannot write " .. path .. ": " .. tostring(write_err), 0)
+  end
+  local renamed, rename_err = os.rename(tmp, path)
+  if not renamed then
+    os.remove(tmp)
+    error("park: cannot replace " .. path .. ": " .. tostring(rename_err), 0)
+  end
+end
+
+function M.load_state()
+  return read_json(STATE_PATH)
+end
+
+function M.save_state(state)
+  write_json(STATE_PATH, state)
 end
 
 local function find_window(view, pred)
@@ -125,14 +156,49 @@ local function sessions()
   return must(rex.call("session.list", {})).sessions or {}
 end
 
--- The session for a bucket, created if missing.
+-- The session for a bucket, created if missing. Looks up the recorded ID
+-- first, then a session with the bucket's label, and records what it finds.
 function M.bucket_session(bucket, create)
-  for _, s in ipairs(sessions()) do
-    if s.label == bucket then return s.session_id end
+  local list = sessions()
+  local ids = read_json(BUCKETS_PATH)
+  local recorded = ids[bucket]
+  for _, s in ipairs(list) do
+    if recorded and s.session_id == recorded then
+      return recorded
+    end
   end
-  if not create then return nil end
-  -- snooze-daemon.lua moves bucket sessions to the bottom of the sidebar.
-  return must(rex.call("session.create", { label = bucket })).session_id
+  local found = nil
+  for _, s in ipairs(list) do
+    if s.label == bucket then found = s.session_id break end
+  end
+  if not found and create then
+    -- snooze-daemon.lua moves bucket sessions to the bottom of the sidebar.
+    found = must(rex.call("session.create", { label = bucket })).session_id
+  end
+  if found and found ~= recorded then
+    ids[bucket] = found
+    write_json(BUCKETS_PATH, ids)
+  end
+  return found
+end
+
+-- The bucket a session is, or nil. Uses the recorded IDs, so a renamed bucket
+-- still counts; a session labelled like a bucket counts while no live session
+-- is recorded for that bucket.
+function M.bucket_of(session_id, label)
+  local ids = read_json(BUCKETS_PATH)
+  for bucket in pairs(M.BUCKETS) do
+    if ids[bucket] == session_id then return bucket end
+  end
+  if not (label and M.BUCKETS[label]) then return nil end
+  -- A bucket session is destroyed with its last tab, leaving a stale ID.
+  local recorded = ids[label]
+  if recorded then
+    for _, s in ipairs(sessions()) do
+      if s.session_id == recorded then return nil end
+    end
+  end
+  return label
 end
 
 -- Move the tab holding block_id into bucket.
@@ -178,10 +244,9 @@ function M.unpark_window(session_id, window_id, focus)
   local entry = state[window_id]
   if not entry then
     -- A tab in a bucket with no record, e.g. opened there by hand.
-    if view.label ~= "settled" and view.label ~= "snoozed" then
-      error("unpark: this tab isn't parked", 0)
-    end
-    entry = { bucket = view.label }
+    local bucket = M.bucket_of(session_id, view.label)
+    if not bucket then error("unpark: this tab isn't parked", 0) end
+    entry = { bucket = bucket }
   end
 
   -- Rex destroys a session when its last tab leaves, so the original session
@@ -200,7 +265,7 @@ function M.unpark_window(session_id, window_id, focus)
   end
   if not dest then
     for _, s in ipairs(sessions()) do
-      if s.session_id ~= session_id and s.label ~= "settled" and s.label ~= "snoozed" then
+      if s.session_id ~= session_id and not M.bucket_of(s.session_id, s.label) then
         dest = s.session_id
         break
       end

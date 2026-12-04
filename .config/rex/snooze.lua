@@ -122,7 +122,7 @@ function M.snooze(session_id, block_id, when)
   if err ~= nil then error(err, 0) end
 
   -- Already snoozed: change the wake time and label in place.
-  if view.label == BUCKET then
+  if park.bucket_of(session_id, view.label) == BUCKET then
     local state = park.load_state()
     for _, w in ipairs(view.windows or {}) do
       for _, layer in ipairs(w.layers or {}) do

@@ -20,7 +20,6 @@ local M = {}
 local AGENT_COMMANDS = { claude = true, codex = true, agy = true }
 local AGENT_APPS = { ["claude-code"] = true, codex = true, antigravity = true }
 local LIVE_STATES = { idle = true, working = true, blocked = true }
-local BUCKETS = { settled = true, snoozed = true }
 
 function M.settle(session_id, block_id)
   return park.park(session_id, block_id, "settled", { clear = true })
@@ -67,7 +66,8 @@ end
 function M.settle_pane(session_id, block_id)
   local window, blocks, session_label = tab_of(session_id, block_id)
   if not window then error("settle_pane: no tab holds the pane", 0) end
-  if BUCKETS[session_label] then error("settle_pane: the pane is already " .. session_label, 0) end
+  local bucket = park.bucket_of(session_id, session_label)
+  if bucket then error("settle_pane: the pane is already " .. bucket, 0) end
   if #blocks == 1 then return M.settle(session_id, block_id) end
 
   local label
@@ -111,7 +111,7 @@ end
 function M.settle_on_close(session_id, block_id)
   if not block_id then return nil end
   local window, blocks, label = tab_of(session_id, block_id)
-  if not window or BUCKETS[label] or #blocks ~= 1 then return nil end
+  if not window or park.bucket_of(session_id, label) or #blocks ~= 1 then return nil end
   if not M.is_agent(session_id, block_id) then return nil end
   return M.settle(session_id, block_id)
 end
@@ -120,7 +120,7 @@ end
 function M.settle_on_tab_close(session_id, block_id)
   if not block_id then return nil end
   local window, blocks, label = tab_of(session_id, block_id)
-  if not window or BUCKETS[label] then return nil end
+  if not window or park.bucket_of(session_id, label) then return nil end
   for _, b in ipairs(blocks) do
     if b.creator_name == "com.superlogical.terminal" and M.is_agent(session_id, b.block_id) then
       return M.settle(session_id, block_id)

@@ -3,7 +3,7 @@
 -- Not loaded by init.lua: the configuration file can't run timers.
 --
 -- It keeps the "snoozed" and "settled" sessions last in the sidebar, in that
--- order, as soon as a session is created or moved (server events, which need
+-- order, and their labels unchanged, as soon as a session is created or moved (server events, which need
 -- --all), with a check on every tick as a fallback. Every few seconds it also
 -- wakes snoozed tabs whose time is up.
 
@@ -29,10 +29,10 @@ local function keep_buckets_last()
   local list = rex.call("session.list", {})
   local sessions = (list and list.sessions) or {}
   local tail = {}
-  for _, label in ipairs(TAIL) do
-    for _, s in ipairs(sessions) do
-      if s.label == label then table.insert(tail, s.session_id) break end
-    end
+  -- Buckets are found by recorded ID, so a renamed one still sorts last.
+  for _, bucket in ipairs(TAIL) do
+    local id = park.bucket_session(bucket, false)
+    if id then table.insert(tail, id) end
   end
   local offset = #sessions - #tail
   local in_place = true
@@ -42,6 +42,22 @@ local function keep_buckets_last()
   if in_place then return end
   for _, id in ipairs(tail) do
     if attach(id) then rex.call("session.move", { session_id = id }) end
+  end
+end
+
+-- An agent in a parked tab can rename the bucket session. session.set_label,
+-- like session.move, only works on the session the script is attached to.
+local function restore_labels()
+  local list = rex.call("session.list", {})
+  for _, bucket in ipairs(TAIL) do
+    local id = park.bucket_session(bucket, false)
+    for _, s in ipairs((list and list.sessions) or {}) do
+      if id and s.session_id == id and s.label ~= bucket and attach(id) then
+        local _, err = rex.call("session.set_label", { session_id = id, label = bucket })
+        if err ~= nil then rex.log("warn", "snooze-daemon: relabel failed: " .. tostring(err))
+        else rex.log("info", "snooze-daemon: restored label " .. bucket) end
+      end
+    end
   end
 end
 
@@ -57,6 +73,8 @@ end
 local function tick()
   local ok, err = pcall(keep_buckets_last)
   if not ok then rex.log("warn", "snooze-daemon: ordering failed: " .. tostring(err)) end
+  ok, err = pcall(restore_labels)
+  if not ok then rex.log("warn", "snooze-daemon: relabel failed: " .. tostring(err)) end
   wake()
 end
 
