@@ -65,8 +65,9 @@ end
 -- into a tab of its own, then that tab is settled. Agents delegated to a side
 -- pane (the harness delegate skill) use this when they finish.
 function M.settle_pane(session_id, block_id)
-  local window, blocks = tab_of(session_id, block_id)
+  local window, blocks, session_label = tab_of(session_id, block_id)
   if not window then error("settle_pane: no tab holds the pane", 0) end
+  if BUCKETS[session_label] then error("settle_pane: the pane is already " .. session_label, 0) end
   if #blocks == 1 then return M.settle(session_id, block_id) end
 
   local label
@@ -93,6 +94,12 @@ function M.settle_pane(session_id, block_id)
   if move_err ~= nil then error(move_err, 0) end
   -- Settling now would carry the placeholder into settled with the pane.
   if close_err ~= nil then error("settle_pane: could not close the placeholder shell: " .. tostring(close_err), 0) end
+  -- settle moves whichever tab holds the pane, so make sure that is still the
+  -- new tab with nothing else in it.
+  local now, now_blocks = tab_of(session_id, block_id)
+  if not now or now.window_id ~= created.window_id or #now_blocks ~= 1 then
+    error("settle_pane: the pane's new tab changed before it could be settled", 0)
+  end
 
   local result = M.settle(session_id, block_id)
   if active then rex.call("session.focus_window", { session_id = session_id, window_id = active }) end
