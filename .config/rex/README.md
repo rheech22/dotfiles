@@ -11,6 +11,7 @@
 | `` ` u `` | `settled` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
 | (액션 `settle_pane`) | pane 하나를 자기 탭으로 떼어 settle. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do settle_pane -b <pane>`으로 부른다 |
 | `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 settle |
+| `` ` d `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
 
 - 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다. 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다.
 - `settled`·`snoozed` 세션은 이름이 아니라 `~/.local/state/rex/buckets.json`에 기록한 세션 ID로 찾는다. 정리된 탭의 에이전트가 세션 이름을 바꿔도 그 세션을 계속 bucket으로 다룬다.

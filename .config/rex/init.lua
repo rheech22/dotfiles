@@ -85,6 +85,20 @@ rex.bind("`>u", "unsettle")
 rex.bind("cmd+w", "close_or_settle")          -- settle instead of closing an agent's last pane
 rex.bind("alt+cmd+w", "close_tab_or_settle")  -- settle instead of closing a tab with an agent
 
+-- Agent usage dashboard (harness agent-usage): toggle it in a floating pane over the window.
+rex.action {
+  name = "usage_dashboard",
+  title = "Agent Usage Dashboard",
+  description = "Show or hide token usage, cost and subscription limits of agent CLIs in a floating pane",
+  keywords = "usage cost tokens limits claude codex antigravity",
+  run = function(ctx)
+    local exe = (os.getenv("HOME") or "") .. "/.local/bin/agent-usage"
+    local r = rex.exec({ exe, "float", "--block", ctx.block_id })
+    if not (r and r.ok) then error("agent-usage float failed: " .. tostring(r and (r.stderr or r.error)), 0) end
+  end,
+}
+rex.bind("`>d", "usage_dashboard")
+
 -- Snooze agent tabs (snooze.lua); snooze-daemon.lua wakes them (launchd: dev.rex.snooze-daemon)
 require("snooze").register()
 rex.bind("`>s", "snooze")
