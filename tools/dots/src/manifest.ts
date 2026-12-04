@@ -66,7 +66,7 @@ export const configItems: readonly ConfigItem[] = [
     id: "rex",
     source: ".config/rex",
     target: ".config/rex",
-    description: "Rex terminal (settle and snooze tabs)",
+    description: "Rex terminal (retire and snooze tabs)",
   },
   {
     id: "hunk",

@@ -78,12 +78,12 @@ end
 register_page_scroll("up", "Scroll Active Pane Up")
 register_page_scroll("down", "Scroll Active Pane Down")
 
--- Settle / unsettle agent tabs (settle.lua)
-require("settle").register()
-rex.bind("`>a", "settle")
-rex.bind("`>u", "unsettle")
-rex.bind("cmd+w", "close_or_settle")          -- settle instead of closing an agent's last pane
-rex.bind("alt+cmd+w", "close_tab_or_settle")  -- settle instead of closing a tab with an agent
+-- Retire / unretire agent tabs (retire.lua)
+require("retire").register()
+rex.bind("`>a", "retire")
+rex.bind("`>u", "unretire")
+rex.bind("cmd+w", "close_or_retire")          -- retire instead of closing an agent's last pane
+rex.bind("alt+cmd+w", "close_tab_or_retire")  -- retire instead of closing a tab with an agent
 
 -- Agent usage dashboard (harness agent-usage): toggle it in a floating pane over the window.
 rex.action {

@@ -1,9 +1,9 @@
 -- Park tabs in holding sessions and bring them back.
 --
--- A bucket is a session named after it ("settled", "snoozed") that sits at the
+-- A bucket is a session named after it ("retired", "snoozed") that sits at the
 -- bottom of the sidebar. Parking moves a tab there, still running, and records
 -- where it came from in ~/.local/state/rex/park.json. Unparking moves it back.
--- settle.lua and snooze.lua are built on this.
+-- retire.lua and snooze.lua are built on this.
 --
 -- Buckets are found by the session ID recorded in buckets.json, not by label:
 -- an agent running in a parked tab can rename its session. snooze-daemon.lua
@@ -20,7 +20,9 @@ local STATE_DIR = (os.getenv("HOME") or "") .. "/.local/state/rex"
 local STATE_PATH = STATE_DIR .. "/park.json"
 local BUCKETS_PATH = STATE_DIR .. "/buckets.json"
 
-M.BUCKETS = { settled = true, snoozed = true }
+M.BUCKETS = { retired = true, snoozed = true }
+-- Buckets renamed since: a record or session under the old name is taken over.
+local RENAMED = { retired = "settled" }
 
 local function must(result, err)
   if err ~= nil then error(err, 0) end
@@ -161,6 +163,11 @@ end
 function M.bucket_session(bucket, create)
   local list = sessions()
   local ids = read_json(BUCKETS_PATH)
+  local old = RENAMED[bucket]
+  if old and ids[bucket] == nil and ids[old] ~= nil then
+    ids[bucket], ids[old] = ids[old], nil
+    write_json(BUCKETS_PATH, ids)
+  end
   local recorded = ids[bucket]
   for _, s in ipairs(list) do
     if recorded and s.session_id == recorded then
@@ -169,7 +176,7 @@ function M.bucket_session(bucket, create)
   end
   local found = nil
   for _, s in ipairs(list) do
-    if s.label == bucket then found = s.session_id break end
+    if s.label == bucket or (old and s.label == old) then found = s.session_id break end
   end
   if not found and create then
     -- snooze-daemon.lua moves bucket sessions to the bottom of the sidebar.

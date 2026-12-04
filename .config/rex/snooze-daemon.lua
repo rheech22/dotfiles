@@ -1,8 +1,8 @@
--- Background upkeep for settle and snooze. Runs until stopped:
+-- Background upkeep for retire and snooze. Runs until stopped:
 --   rex do ~/.config/rex/snooze-daemon.lua --all
 -- Not loaded by init.lua: the configuration file can't run timers.
 --
--- It keeps the "snoozed" and "settled" sessions last in the sidebar, in that
+-- It keeps the "snoozed" and "retired" sessions last in the sidebar, in that
 -- order, and their labels unchanged, as soon as a session is created or moved (server events, which need
 -- --all), with a check on every tick as a fallback. Every few seconds it also
 -- wakes snoozed tabs whose time is up.
@@ -13,7 +13,7 @@ local park = require("park")
 local snooze = require("snooze")
 
 local INTERVAL = 5
-local TAIL = { "snoozed", "settled" }
+local TAIL = { "snoozed", "retired" }
 
 -- session.move only works on the session the script is attached to.
 local function attach(session_id)

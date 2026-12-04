@@ -1,15 +1,15 @@
--- Settle agent tabs, T3 Code style (built on park.lua).
+-- Retire agent tabs, T3 Code style (built on park.lua).
 --
--- settle:   clear the tab's program status (drops it from Activity) and park
---           it, still running, in the "settled" session at the bottom of the
+-- retire:   clear the tab's program status (drops it from Activity) and park
+--           it, still running, in the "retired" session at the bottom of the
 --           sidebar. The tab keeps its label, so it keeps showing the
 --           program's live title.
--- unsettle: move a parked tab back to the session it came from.
+-- unretire: move a parked tab back to the session it came from.
 --
--- close_or_settle (cmd+w) and close_tab_or_settle (alt+cmd+w) settle a tab
+-- close_or_retire (cmd+w) and close_tab_or_retire (alt+cmd+w) retire a tab
 -- instead of closing it when closing would end an agent: the last pane of the
 -- tab is an agent, or, for a tab close, any pane is. Every pane is kept. Tabs
--- already in the settled or snoozed session close normally. Other ways of
+-- already in the retired or snoozed session close normally. Other ways of
 -- closing a tab (the sidebar, closing the app window) are not intercepted.
 
 local park = require("park")
@@ -21,11 +21,11 @@ local AGENT_COMMANDS = { claude = true, codex = true, agy = true }
 local AGENT_APPS = { ["claude-code"] = true, codex = true, antigravity = true }
 local LIVE_STATES = { idle = true, working = true, blocked = true }
 
-function M.settle(session_id, block_id)
-  return park.park(session_id, block_id, "settled", { clear = true })
+function M.retire(session_id, block_id)
+  return park.park(session_id, block_id, "retired", { clear = true })
 end
 
-function M.unsettle(session_id, block_id)
+function M.unretire(session_id, block_id)
   return park.unpark(session_id, block_id, true)
 end
 
@@ -60,15 +60,15 @@ local function tab_of(session_id, block_id)
   end
 end
 
--- Settle one pane without its tab: a pane that shares a tab is first moved
--- into a tab of its own, then that tab is settled. Agents delegated to a side
+-- Retire one pane without its tab: a pane that shares a tab is first moved
+-- into a tab of its own, then that tab is retired. Agents delegated to a side
 -- pane (the harness delegate skill) use this when they finish.
-function M.settle_pane(session_id, block_id)
+function M.retire_pane(session_id, block_id)
   local window, blocks, session_label = tab_of(session_id, block_id)
-  if not window then error("settle_pane: no tab holds the pane", 0) end
+  if not window then error("retire_pane: no tab holds the pane", 0) end
   local bucket = park.bucket_of(session_id, session_label)
-  if bucket then error("settle_pane: the pane is already " .. bucket, 0) end
-  if #blocks == 1 then return M.settle(session_id, block_id) end
+  if bucket then error("retire_pane: the pane is already " .. bucket, 0) end
+  if #blocks == 1 then return M.retire(session_id, block_id) end
 
   local label
   for _, b in ipairs(blocks) do
@@ -92,38 +92,38 @@ function M.settle_pane(session_id, block_id)
   })
   local _, close_err = rex.call("block.close", { session_id = session_id, block_id = placeholder })
   if move_err ~= nil then error(move_err, 0) end
-  -- Settling now would carry the placeholder into settled with the pane.
-  if close_err ~= nil then error("settle_pane: could not close the placeholder shell: " .. tostring(close_err), 0) end
-  -- settle moves whichever tab holds the pane, so make sure that is still the
+  -- Retiring now would carry the placeholder into retired with the pane.
+  if close_err ~= nil then error("retire_pane: could not close the placeholder shell: " .. tostring(close_err), 0) end
+  -- retire moves whichever tab holds the pane, so make sure that is still the
   -- new tab with nothing else in it.
   local now, now_blocks = tab_of(session_id, block_id)
   if not now or now.window_id ~= created.window_id or #now_blocks ~= 1 then
-    error("settle_pane: the pane's new tab changed before it could be settled", 0)
+    error("retire_pane: the pane's new tab changed before it could be retired", 0)
   end
 
-  local result = M.settle(session_id, block_id)
+  local result = M.retire(session_id, block_id)
   if active then rex.call("session.focus_window", { session_id = session_id, window_id = active }) end
   return result
 end
 
--- Settle instead of closing the focused pane when it is the tab's last pane
--- and an agent. Returns the settle result, or nil to close normally.
-function M.settle_on_close(session_id, block_id)
+-- Retire instead of closing the focused pane when it is the tab's last pane
+-- and an agent. Returns the retire result, or nil to close normally.
+function M.retire_on_close(session_id, block_id)
   if not block_id then return nil end
   local window, blocks, label = tab_of(session_id, block_id)
   if not window or park.bucket_of(session_id, label) or #blocks ~= 1 then return nil end
   if not M.is_agent(session_id, block_id) then return nil end
-  return M.settle(session_id, block_id)
+  return M.retire(session_id, block_id)
 end
 
--- Settle instead of closing the tab when any of its panes is an agent.
-function M.settle_on_tab_close(session_id, block_id)
+-- Retire instead of closing the tab when any of its panes is an agent.
+function M.retire_on_tab_close(session_id, block_id)
   if not block_id then return nil end
   local window, blocks, label = tab_of(session_id, block_id)
   if not window or park.bucket_of(session_id, label) then return nil end
   for _, b in ipairs(blocks) do
     if b.creator_name == "com.superlogical.terminal" and M.is_agent(session_id, b.block_id) then
-      return M.settle(session_id, block_id)
+      return M.retire(session_id, block_id)
     end
   end
   return nil
@@ -131,54 +131,54 @@ end
 
 function M.register()
   rex.action{
-    name = "settle",
-    title = "Settle Tab",
-    description = "Clear the tab's activity and move it to the settled session",
-    keywords = "archive done resolve t3",
+    name = "retire",
+    title = "Retire Tab",
+    description = "Clear the tab's activity and move it to the retired session",
+    keywords = "archive done resolve settle t3",
     run = function(ctx)
-      local result = M.settle(ctx.session_id, ctx.block_id)
+      local result = M.retire(ctx.session_id, ctx.block_id)
       rex.client.queue("session.collapse", { session_id = result.bucket_session_id })
       return result
     end,
   }
   rex.action{
-    name = "settle_pane",
-    title = "Settle Pane",
-    description = "Move the pane into a tab of its own and settle that tab",
-    keywords = "archive done resolve delegate",
+    name = "retire_pane",
+    title = "Retire Pane",
+    description = "Move the pane into a tab of its own and retire that tab",
+    keywords = "archive done resolve settle delegate",
     run = function(ctx)
-      return M.settle_pane(ctx.session_id, ctx.block_id)
+      return M.retire_pane(ctx.session_id, ctx.block_id)
     end,
   }
   rex.action{
-    name = "unsettle",
-    title = "Unsettle Tab",
-    description = "Move a settled tab back to the session it came from",
-    keywords = "restore reopen unarchive unpark",
+    name = "unretire",
+    title = "Unretire Tab",
+    description = "Move a retired tab back to the session it came from",
+    keywords = "restore reopen unarchive unpark unsettle",
     run = function(ctx)
-      local result = M.unsettle(ctx.session_id, ctx.block_id)
+      local result = M.unretire(ctx.session_id, ctx.block_id)
       rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id })
       return result
     end,
   }
   rex.action{
-    name = "close_or_settle",
-    title = "Close (Settle Agent Tabs)",
-    description = "Close the focused pane; settle the tab instead if this would close an agent's last pane",
-    keywords = "close pane settle",
+    name = "close_or_retire",
+    title = "Close (Retire Agent Tabs)",
+    description = "Close the focused pane; retire the tab instead if this would close an agent's last pane",
+    keywords = "close pane retire",
     run = function(ctx)
-      local result = M.settle_on_close(ctx.session_id, ctx.block_id)
+      local result = M.retire_on_close(ctx.session_id, ctx.block_id)
       if result then return result end
       rex.client.queue("client.close")
     end,
   }
   rex.action{
-    name = "close_tab_or_settle",
-    title = "Close Tab (Settle Agent Tabs)",
-    description = "Close the tab; settle it with all its panes instead if any pane is an agent",
-    keywords = "close tab settle",
+    name = "close_tab_or_retire",
+    title = "Close Tab (Retire Agent Tabs)",
+    description = "Close the tab; retire it with all its panes instead if any pane is an agent",
+    keywords = "close tab retire",
     run = function(ctx)
-      local result = M.settle_on_tab_close(ctx.session_id, ctx.block_id)
+      local result = M.retire_on_tab_close(ctx.session_id, ctx.block_id)
       if result then return result end
       rex.client.queue("client.tab.close")
     end,

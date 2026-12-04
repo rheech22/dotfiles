@@ -16,4 +16,4 @@
 
 ## 하위 구성 문서
 
-- Rex 터미널 확장(`park`, `settle`, `snooze`, 데몬)과 Rex Lua API 주의사항은 `.config/rex/README.md`가 소유한다.
+- Rex 터미널 확장(`park`, `retire`, `snooze`, 데몬)과 Rex Lua API 주의사항은 `.config/rex/README.md`가 소유한다.
