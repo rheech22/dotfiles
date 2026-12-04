@@ -26,6 +26,7 @@ const descriptions: Readonly<Record<string, string>> = {
   sevenzip: "Archive utility", jq: "JSON processor", poppler: "PDF utilities", resvg: "SVG renderer",
   imagemagick: "Image toolkit", exiftool: "Media metadata utility", mpv: "Media player",
   "media-info": "Media metadata inspector", "claude-code": "Claude coding agent",
+  "antigravity-cli": "Google Antigravity coding agent",
   hammerspoon: "macOS automation", "google-chrome": "Google Chrome browser", figma: "Figma design app",
   fnm: "Node.js version manager",
 };
@@ -35,7 +36,7 @@ const commands: Readonly<Record<string, string>> = {
     Object.keys(descriptions).map((name) => [name, name]),
   ),
   "tree-sitter-cli": "tree-sitter", "git-delta": "delta", "media-info": "mediainfo",
-  "claude-code": "claude", "google-chrome": "google-chrome", ripgrep: "rg", sevenzip: "7zz",
+  "claude-code": "claude", "antigravity-cli": "agy", "google-chrome": "google-chrome", ripgrep: "rg", sevenzip: "7zz",
 };
 
 const apps: Readonly<Record<string, string>> = {
@@ -75,7 +76,7 @@ export const dependencyProfiles: readonly DependencyProfile[] = [
     description: "Rich preview support for Yazi",
     resources: formulae("ffmpeg", "sevenzip", "jq", "poppler", "resvg", "imagemagick", "exiftool", "mpv", "media-info"),
   },
-  { id: "ai", description: "AI coding tools", resources: casks("claude-code") },
+  { id: "ai", description: "AI coding tools", resources: casks("claude-code", "antigravity-cli") },
   { id: "macos", description: "macOS desktop applications", resources: casks("hammerspoon", "google-chrome", "figma"), platforms: ["darwin"] },
   { id: "runtime", description: "Language runtime management", resources: formulae("fnm") },
 ];

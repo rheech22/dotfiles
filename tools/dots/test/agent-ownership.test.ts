@@ -14,13 +14,14 @@ test("applying dotfiles preserves harness-owned files and does not restore OpenC
   const protectedFiles = [
     ".claude/settings.json", ".claude/CLAUDE.md", ".claude/skills/example/SKILL.md",
     ".codex/AGENTS.md", ".codex/hooks.json", ".agents/skills/example/SKILL.md",
+    ".gemini/AGENTS.md", ".gemini/config/hooks.json", ".gemini/antigravity-cli/settings.json",
     ".local/state/harness/claude-settings.json",
   ];
   for (const rel of protectedFiles) {
     await mkdir(dirname(join(home, rel)), { recursive: true });
     await writeFile(join(home, rel), `harness-owned: ${rel}\n`);
   }
-  assert.deepEqual(configItems.filter(({ target }) => /^\.(claude|codex|agents)(\/|$)|^\.config\/opencode(\/|$)/.test(target)), []);
+  assert.deepEqual(configItems.filter(({ target }) => /^\.(claude|codex|agents|gemini)(\/|$)|^\.config\/opencode(\/|$)/.test(target)), []);
   assert.equal(dependencies.some(({ id }) => id === "opencode"), false);
   const service = new DotsService({ repo, home, path: process.env.PATH ?? "" });
   const plan = await service.plan([], true);

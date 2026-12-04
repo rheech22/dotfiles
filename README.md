@@ -127,7 +127,7 @@ Dependency plans include Homebrew's expanded `--dry-run` preview. Installation d
 
 ### Agent Harness
 
-Global instructions, skills, rules and slash commands for Claude Code and Codex come from a separate repository, [`rheech22/harness`](https://github.com/rheech22/harness), not from this one. Dots does not link them because its link sources must live inside this repository. Clone the harness and let its own script place the links:
+Global instructions, skills, rules and slash commands for Claude Code, Codex and Antigravity (`agy`) come from a separate repository, [`rheech22/harness`](https://github.com/rheech22/harness), not from this one. Dots does not link them because its link sources must live inside this repository. Clone the harness and let its own script place the links:
 
 ```bash
 git clone https://github.com/rheech22/harness.git
@@ -139,7 +139,7 @@ node scripts/configure.mjs --runtime claude,codex                 # plan
 node scripts/configure.mjs --runtime claude,codex --apply         # apply
 ```
 
-The harness owns `~/.claude/CLAUDE.md`, `~/.claude/skills`, `~/.claude/rules`, `~/.claude/commands`, `~/.codex/AGENTS.md`, `~/.codex/rules/harness.rules`, `~/.codex/hooks.json` and `~/.agents/skills`. The harness also manages declared Claude settings in `~/.claude/settings.json`. Dots does not distribute agent configuration files. The two must not claim the same path.
+The harness owns `~/.claude/CLAUDE.md`, `~/.claude/skills`, `~/.claude/rules`, `~/.claude/commands`, `~/.codex/AGENTS.md`, `~/.codex/rules/harness.rules`, `~/.codex/hooks.json`, `~/.agents/skills` and `~/.gemini/AGENTS.md`. The harness also manages declared Claude settings in `~/.claude/settings.json`. Dots does not distribute agent configuration files. The two must not claim the same path.
 
 ### Machine-Specific files
 
