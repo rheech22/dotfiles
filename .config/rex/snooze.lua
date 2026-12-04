@@ -161,7 +161,21 @@ end
 function M.wake_due(snoozed_session_id)
   local now = os.time()
   local woke = {}
-  for window_id, entry in pairs(park.load_state()) do
+  -- A snoozed tab closed by hand leaves its record behind; drop it instead of retrying forever.
+  local view = rex.call("session.view", { session_id = snoozed_session_id })
+  local present = {}
+  for _, w in ipairs((view and view.windows) or {}) do present[w.window_id] = true end
+  local state = park.load_state()
+  local dropped = false
+  for window_id, entry in pairs(state) do
+    if entry.bucket == BUCKET and (entry["until"] or 0) <= now and not present[window_id] then
+      state[window_id] = nil
+      dropped = true
+      rex.log("info", "snooze: dropped " .. window_id .. ", which was closed while snoozed")
+    end
+  end
+  if dropped then park.save_state(state) end
+  for window_id, entry in pairs(state) do
     if entry.bucket == BUCKET and (entry["until"] or 0) <= now then
       local ok, result = pcall(park.unpark_window, snoozed_session_id, window_id, false)
       if ok then
@@ -184,9 +198,25 @@ function M.register()
     title = "Snooze Tab…",
     description = "Hide the tab in the snoozed session until a chosen time",
     keywords = "later remind defer t3",
-    run = function(ctx)
-      local when = ask()
-      if not when then return end
+    args = {
+      type = "object",
+      properties = {
+        at = { type = "string", description = "Wake time without the prompt: 20m, 3h30m, 1d, 14:30, evening, tomorrow or next_week" },
+      },
+    },
+    -- An agent passes at=…; a person gets the prompt.
+    run = function(ctx, args)
+      local given = args and args.at
+      local when
+      if given then
+        -- Preset ids resolve as strings; anything else is read like typed text. A passed
+        -- HH:MM moves to tomorrow without asking.
+        when = resolve(given) or resolve({ text = tostring(given) })
+        if not when then error("snooze: cannot read the time " .. tostring(given) .. "; use 20m, 3h30m, 1d, 14:30, evening, tomorrow or next_week", 0) end
+      else
+        when = ask()
+        if not when then return end
+      end
       local result = M.snooze(ctx.session_id, ctx.block_id, when)
       return { window_id = result.window_id, ["until"] = os.date("%Y-%m-%d %H:%M", when) }
     end,

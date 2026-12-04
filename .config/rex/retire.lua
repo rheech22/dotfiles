@@ -129,6 +129,12 @@ function M.retire_on_tab_close(session_id, block_id)
   return nil
 end
 
+-- An agent calls actions through `rex do` (origin "api"), where client actions such as
+-- selecting a session fail unless Rex.app allows remote control; the move itself is done.
+local function from_app(ctx)
+  return ctx.origin ~= "api"
+end
+
 function M.register()
   rex.action{
     name = "retire",
@@ -137,7 +143,7 @@ function M.register()
     keywords = "archive done resolve settle t3",
     run = function(ctx)
       local result = M.retire(ctx.session_id, ctx.block_id)
-      rex.client.queue("session.collapse", { session_id = result.bucket_session_id })
+      if from_app(ctx) then rex.client.queue("session.collapse", { session_id = result.bucket_session_id }) end
       return result
     end,
   }
@@ -157,7 +163,7 @@ function M.register()
     keywords = "restore reopen unarchive unpark unsettle",
     run = function(ctx)
       local result = M.unretire(ctx.session_id, ctx.block_id)
-      rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id })
+      if from_app(ctx) then rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id }) end
       return result
     end,
   }

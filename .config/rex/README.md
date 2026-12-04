@@ -9,6 +9,7 @@
 | `` ` a `` | **Retire**: 탭의 Activity 표시를 지우고 `retired` 세션으로 이동 |
 | `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 탭 이름이 `~HH:MM 제목`으로 바뀌고 시각이 되면 원래 세션으로 복귀해 `done` 상태로 표시 |
 | `` ` u `` | `retired` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
+| (에이전트) | 하네스 `rex-tabs` 스킬이 `rex do retire\|retire_pane\|unretire -s <pane> -b <pane>`과 `rex do snooze ... at=2h`로 같은 동작을 부른다. `at`(`20m`, `3h30m`, `1d`, `14:30`, `evening`, `tomorrow`, `next_week`)을 주면 시각 선택 창 없이 미룬다. CLI 호출(origin `api`)에서는 세션 선택·접기 같은 앱 화면 동작을 건너뛴다 |
 | (액션 `retire_pane`) | pane 하나를 자기 탭으로 떼어 retire. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do retire_pane -b <pane>`으로 부른다 |
 | `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 retire |
 | `` ` d `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
