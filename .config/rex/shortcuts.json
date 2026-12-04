@@ -1,0 +1,277 @@
+{
+  "layer": {
+    "bindings": [
+      {
+        "action": "pane.split.right",
+        "keys": [
+          "shift+cmd+l"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.split.left",
+        "keys": [
+          "shift+cmd+h"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.split.up",
+        "keys": [
+          "shift+cmd+k"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.split.down",
+        "keys": [
+          "shift+cmd+j"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.focus.left",
+        "keys": [
+          "cmd+h"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.focus.right",
+        "keys": [
+          "cmd+l"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.focus.up",
+        "keys": [
+          "cmd+k"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "pane.focus.down",
+        "keys": [
+          "cmd+j"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "session.switch",
+        "keys": [
+          "cmd+e"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "client.sidebar.activity.toggle",
+        "keys": [
+          "cmd+;"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "client.scroll.page_up",
+        "keys": [
+          "cmd+up"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "client.scroll.page_down",
+        "keys": [
+          "cmd+down"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "client.tab.next",
+        "keys": [
+          "alt+l"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "client.tab.previous",
+        "keys": [
+          "alt+h"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "scroll_active_pane_up",
+        "keys": [
+          "alt+k"
+        ],
+        "source": "settings"
+      },
+      {
+        "action": "scroll_active_pane_down",
+        "keys": [
+          "alt+j"
+        ],
+        "source": "settings"
+      }
+    ],
+    "name": "settings",
+    "removals": [
+      {
+        "action": "pane.split.left",
+        "keys": [
+          "shift+cmd+left"
+        ]
+      },
+      {
+        "action": "pane.split.right",
+        "keys": [
+          "shift+cmd+right"
+        ]
+      },
+      {
+        "action": "pane.split",
+        "keys": [
+          "shift+cmd+h"
+        ]
+      },
+      {
+        "action": "pane.split.up",
+        "keys": [
+          "shift+cmd+up"
+        ]
+      },
+      {
+        "action": "pane.split.down",
+        "keys": [
+          "shift+cmd+down"
+        ]
+      },
+      {
+        "action": "pane.split.down",
+        "keys": [
+          "shift+cmd+d"
+        ]
+      },
+      {
+        "action": "pane.split.right",
+        "keys": [
+          "cmd+d"
+        ]
+      },
+      {
+        "action": "pane.focus.left",
+        "keys": [
+          "alt+cmd+left"
+        ]
+      },
+      {
+        "action": "pane.focus.right",
+        "keys": [
+          "alt+cmd+right"
+        ]
+      },
+      {
+        "action": "pane.focus.up",
+        "keys": [
+          "alt+cmd+up"
+        ]
+      },
+      {
+        "action": "session.switch",
+        "keys": [
+          "cmd+k"
+        ]
+      },
+      {
+        "action": "pane.focus.down",
+        "keys": [
+          "alt+cmd+down"
+        ]
+      },
+      {
+        "action": "client.sidebar.activity.toggle",
+        "keys": [
+          "cmd+."
+        ]
+      },
+      {
+        "action": "client.tab.next",
+        "keys": [
+          "`",
+          "n"
+        ]
+      },
+      {
+        "action": "client.tab.next",
+        "keys": [
+          "ctrl+tab"
+        ]
+      },
+      {
+        "action": "client.tab.previous",
+        "keys": [
+          "`",
+          "p"
+        ]
+      },
+      {
+        "action": "client.tab.previous",
+        "keys": [
+          "ctrl+shift+tab"
+        ]
+      },
+      {
+        "action": "client.tab.next",
+        "keys": [
+          "shift+cmd+]"
+        ]
+      },
+      {
+        "action": "pane.focus_next",
+        "keys": [
+          "cmd+]"
+        ]
+      },
+      {
+        "action": "client.tab.previous",
+        "keys": [
+          "shift+cmd+["
+        ]
+      },
+      {
+        "action": "pane.focus_previous",
+        "keys": [
+          "cmd+["
+        ]
+      },
+      {
+        "action": "client.prompt.previous",
+        "keys": [
+          "cmd+up"
+        ]
+      },
+      {
+        "action": "client.prompt.next",
+        "keys": [
+          "cmd+down"
+        ]
+      },
+      {
+        "action": "client.scroll.page_up",
+        "keys": [
+          "cmd+pageup"
+        ]
+      },
+      {
+        "action": "client.scroll.page_down",
+        "keys": [
+          "cmd+pagedown"
+        ]
+      }
+    ]
+  },
+  "migrations": [
+    "bracket-characters"
+  ],
+  "version": 1
+}

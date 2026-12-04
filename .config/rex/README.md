@@ -19,6 +19,12 @@
   - `AGENT_COMMANDS`: `claude`, `codex`, `agy`
   - `AGENT_APPS` (Program Status OSC 7501): `claude-code`, `codex`, `antigravity` (`agy`는 foreground `agy`, Program Status `app: "antigravity"` 보고를 실측 확인함)
 
+## 앱 설정 동기화 (`preferences.json`, `shortcuts.json`)
+
+- Appearance와 UI 설정(`com.superlogical.rex`의 `Workspace.*`·`rex.*` 중 머신 전용·런타임 키 제외)은 `preferences.json`, 앱 단축키는 `shortcuts.json`에 스냅샷으로 저장한다.
+- LaunchAgent(`dev.rex.prefs-sync`, `install-prefs-sync.sh`)가 `com.superlogical.rex.plist`와 `shortcuts.json` 변경을 감시(60초 디바운스 + 5분 주기 보조 확인)해 `sync-preferences.py export --commit`을 실행한다. `master` 브랜치이고 진행 중인 git 작업이나 다른 staged 변경이 없을 때만 해당 스냅샷 파일만 로컬 커밋하며 push는 하지 않는다. 로그는 `~/Library/Logs/rex-prefs-sync.log`다.
+- 수동 확인과 복원: `sync-preferences.py status`, `sync-preferences.py export`, `sync-preferences.py apply [--dry-run]` (적용 후 Rex 재시작 필요).
+
 ## Rex Lua API 주의사항
 
 - 다른 pane의 Program Status(OSC 7501)를 지우는 API가 없으므로 해당 pane의 tty에 OSC를 직접 쓴다.
