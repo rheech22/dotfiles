@@ -6,7 +6,12 @@ export LSCOLORS="ExFxBxDxCxegedabagacad"
 
 # zoxide
 if command -v zoxide >/dev/null 2>&1; then
-  eval "$(zoxide init zsh --cmd cd)"
+  # Claude Code 셸 스냅샷은 cd 함수만 옮기고 chpwd 훅은 옮기지 않아 zoxide가 매번 경고한다.
+  if [[ -n $CLAUDECODE ]]; then
+    eval "$(zoxide init zsh)"
+  else
+    eval "$(zoxide init zsh --cmd cd)"
+  fi
 fi
 
 # Re-render prompt on SIGUSR1 (triggered by theme sync)
