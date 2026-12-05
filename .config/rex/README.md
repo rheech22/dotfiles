@@ -45,7 +45,7 @@
 ## 파일 링크 `nvim` 오프너 (`rex-nvim/`)
 
 - `rex-nvim/install-rex-nvim.sh`가 `~/Applications/RexNvim.app`(`dev.rex.nvim-opener`)을 빌드해 코드·설정·Markdown 파일(48개 콘텐츠 타입)의 macOS 기본 앱으로 등록한다(폴더는 Finder, `https`는 Chrome 유지).
-- Rex에서 `file://` 링크를 클릭하면 `RexNvim.app`이 활성 Rex pane 옆에 매번 새 `rex split`으로 `nvim [+<line>] <file>`을 연다. macOS가 `file://` URL의 `#L<line>` fragment를 제거하므로, 활성 pane의 VT 출력(`format: "vt"`)에서 해당 파일의 최근 OSC 8 하이퍼링크를 읽어 줄 번호를 복원한다. 오류 로그는 `~/Library/Logs/rex-nvim-opener.log`다.
+- Rex에서 `file://` 링크를 클릭하면 `RexNvim.app`이 활성 Rex pane의 픽셀 크기를 조회해 긴 쪽(Best Fit: `right` 또는 `below`)으로 매번 새 `rex split`을 열어 `nvim [+<line>] <file>`을 실행한다. macOS가 `file://` URL의 `#L<line>` fragment를 제거하므로, 활성 pane의 VT 출력(`format: "vt"`)에서 해당 파일의 최근 OSC 8 하이퍼링크를 읽어 줄 번호를 복원한다. 오류 로그는 `~/Library/Logs/rex-nvim-opener.log`다.
 
 ## Rex Lua API 주의사항
 

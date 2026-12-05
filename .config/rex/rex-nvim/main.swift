@@ -1,6 +1,13 @@
 import AppKit
 import Foundation
 
+struct RexBlockSize: Decodable {
+  let columns: Int
+  let rows: Int
+  let cell_width_px: Int
+  let cell_height_px: Int
+}
+
 struct RexFormatResponse: Decodable {
   let content: String
   let id: Int?
@@ -208,6 +215,22 @@ private func resolveFocusedTarget(rexBin: String) -> (String?, String?) {
   return (sid, activeWin?.focused_block_id)
 }
 
+private func bestFitSplitDirection(rexBin: String, sessionID: String, blockID: String) -> String {
+  let (code, outData, _) = runCommand(
+    rexBin,
+    ["block", "call", "-s", sessionID, "-b", blockID, "size"]
+  )
+  guard code == 0,
+        let size = try? JSONDecoder().decode(RexBlockSize.self, from: outData),
+        size.columns > 0, size.rows > 0,
+        size.cell_width_px > 0, size.cell_height_px > 0 else {
+    return "right"
+  }
+  let width = size.columns * size.cell_width_px
+  let height = size.rows * size.cell_height_px
+  return width >= height ? "right" : "below"
+}
+
 private func openInRexNvim(url: URL) {
   guard url.isFileURL else { return }
 
@@ -239,7 +262,8 @@ private func openInRexNvim(url: URL) {
 
   var args: [String] = []
   if let sid = sessionID, let bid = blockID {
-    args += ["split", "-s", sid, "-b", bid, "-c", parentDir, "--label", label, "--", nvimBin]
+    let splitDir = bestFitSplitDirection(rexBin: rexBin, sessionID: sid, blockID: bid)
+    args += ["split", "-s", sid, "-b", bid, "--split", splitDir, "-c", parentDir, "--label", label, "--", nvimBin]
   } else if let sid = sessionID {
     args += ["run", "-s", sid, "-c", parentDir, "--label", label, "--", nvimBin]
   } else {
