@@ -1,4 +1,4 @@
-theme = "github-dark-default"
+theme = "night-owl"
 mode = "unified"
 watch = false
 exclude_untracked = false
