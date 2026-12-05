@@ -104,6 +104,9 @@ rex.bind("`>d", "usage_dashboard")
 require("snooze").register()
 rex.bind("`>s", "snooze")
 
+-- Move focused pane to another tab or break out to a new tab (move-pane.lua)
+require("move-pane").register()
+
 -- Worktree GC (worktree-gc.py; daily launchd: dev.rex.worktree-gc)
 rex.action {
   name = "worktree_gc",
