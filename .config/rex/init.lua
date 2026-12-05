@@ -116,3 +116,69 @@ rex.action {
     if not (r and r.ok) then error("worktree-gc failed: " .. tostring(r and (r.stderr or r.error)), 0) end
   end,
 }
+
+-- Program Resume (OSC 7577) trust rules for agy and codex.
+-- Built-in codex rule omits launch flags (e.g. --dangerously-bypass-approvals-and-sandbox),
+-- and agy has no built-in rule. Hook script report-resume.py emits OSC 7577 for both.
+rex.set("resume.trust.agy", {
+  command = { "agy", "--resume", rex.match.uuid },
+  detect = true,
+  except = {
+    "acp", "agent", "agents", "changelog", "conversations", "help",
+    "install", "mcp", "mic-serve", "models", "plugin", "plugins",
+    "remote-control", "update", "usage",
+  },
+  flags = {
+    ["--dangerously-skip-permissions"] = "keep",
+    ["--model"] = { "keep", values = 1 },
+    ["--mode"] = { "keep", values = 1 },
+    ["--effort"] = { "keep", values = 1 },
+    ["--project"] = { "keep", values = 1 },
+    ["--sandbox"] = "keep",
+    ["--settings"] = { "keep", values = 1 },
+    ["--remote-control"] = "keep",
+    ["--remote-agent"] = "keep",
+    ["--resume"] = { "drop", values = 1 },
+    ["-r"] = { "drop", values = 1 },
+    ["--conversation"] = { "drop", values = 1 },
+    ["--prompt-interactive"] = { "drop", values = 1 },
+    ["-i"] = { "drop", values = 1 },
+    ["--new-project"] = "drop",
+  },
+  env = {
+    ANTIGRAVITY_DATA_DIR = "keep",
+  },
+})
+
+rex.set("resume.trust.codex.flags", {
+  ["--dangerously-bypass-approvals-and-sandbox"] = "keep",
+  ["--dangerously-bypass-hook-trust"] = "keep",
+  ["--yolo"] = "keep",
+  ["--full-auto"] = "keep",
+  ["--search"] = "keep",
+  ["--no-alt-screen"] = "keep",
+  ["--no-daemon"] = "keep",
+  ["--model"] = { "keep", values = 1 },
+  ["-m"] = { "keep", values = 1 },
+  ["--profile"] = { "keep", values = 1 },
+  ["-p"] = { "keep", values = 1 },
+  ["--sandbox"] = { "keep", values = 1 },
+  ["-s"] = { "keep", values = 1 },
+  ["--ask-for-approval"] = { "keep", values = 1 },
+  ["-a"] = { "keep", values = 1 },
+  ["--config"] = { "keep", values = 1 },
+  ["-c"] = { "keep", values = 1 },
+  ["--add-dir"] = { "keep", values = 1 },
+  ["--enable"] = { "keep", values = 1 },
+  ["--disable"] = { "keep", values = 1 },
+  ["--oss"] = "keep",
+  ["--local-provider"] = { "keep", values = 1 },
+  ["--cd"] = { "drop", values = 1 },
+  ["-C"] = { "drop", values = 1 },
+  ["--image"] = { "drop", values = 1 },
+  ["-i"] = { "drop", values = 1 },
+  ["--worktree"] = "drop",
+  ["--last"] = "drop",
+  ["--all"] = "drop",
+})
+rex.set("resume.trust.codex.detect", true)

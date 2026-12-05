@@ -62,10 +62,15 @@ alias git="LANG=en_GB.UTF-8 git"
 alias gsw="gh auth switch && gh auth setup-git"
 alias ll="eza --all --show-symlinks --header --long --grid --color=always --color-scale --color-scale-mode=gradient --icons --hyperlink --time-style='+%y/%m/%d|%H:%M' --no-user --no-filesize"
 alias lg="lazygit"
-# 에이전트 CLI는 권한 확인 없이 실행한다. 원래 모드는 `command codex`처럼 alias를 우회한다.
+# 에이전트 CLI는 권한 확인 없이 실행한다. 원래 모드는 `command codex`처럼 alias·함수를 우회한다.
 alias cc="claude --dangerously-skip-permissions"
-alias codex="codex --dangerously-bypass-approvals-and-sandbox"
 alias agy="agy --dangerously-skip-permissions"
+function codex() {
+  if [[ -n "${OSC7577_TOKEN:-}" && -x "$HOME/.config/rex/report-resume.py" ]]; then
+    ( /usr/bin/python3 "$HOME/.config/rex/report-resume.py" --agent codex --watch --parent-pid $$ --cwd "$PWD" -- "$@" >/dev/null 2>&1 &! )
+  fi
+  command codex --dangerously-bypass-approvals-and-sandbox "$@"
+}
 alias oo="opencode --auto"
 alias dot="cd $HOME/dotfiles"
 alias zsh="source ~/.zshrc"

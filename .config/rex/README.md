@@ -36,6 +36,12 @@
 - LaunchAgent(`dev.rex.worktree-gc`, `install-worktree-gc.sh`)가 하루 1회 `worktree-gc.py gc --fetch`를 실행한다. 로그는 `~/Library/Logs/rex-worktree-gc.log`다.
 - 수동 확인과 실행: `worktree-gc.py status`, `worktree-gc.py gc --dry-run`, 또는 Rex 명령 팔레트 `Worktree GC (Run Safe Cleanup)` (`worktree_gc`).
 
+## 프로그램 자동 Resume (`report-resume.py`, OSC 7577)
+
+- `init.lua`에 `resume.trust.agy`(규칙 + `detect = true`)와 `resume.trust.codex`의 `flags`·`detect = true`를 등록해 서버 재시작 뒤 `--dangerously-skip-permissions`·`--dangerously-bypass-approvals-and-sandbox` 등 실행 플래그를 유지하며 자동 복구한다.
+- **`agy`**: `~/.gemini/config/hooks.json`의 `rex-resume`(`PreInvocation`·`Stop`)이 `report-resume.py --agent agy`를 호출해 `OSC7577_TOKEN` 서명 시퀀스를 `agy` TTY로 전송한다.
+- **`codex`**: Codex 0.174의 `SessionStart` 훅은 공유 데몬(`app-server-daemon`)에서 실행되어 pane의 `OSC7577_TOKEN`을 받지 못하므로, `.zshrc`의 `codex()` 함수가 경량 백그라운드 감시자(`report-resume.py --agent codex --watch`)를 띄워 `~/.codex/state_*.sqlite`의 스레드 변경을 감지해 TTY로 `OSC 7577`을 전송한다.
+
 ## Rex Lua API 주의사항
 
 - 다른 pane의 Program Status(OSC 7501)를 지우는 API가 없으므로 해당 pane의 tty에 OSC를 직접 쓴다.
