@@ -1,6 +1,6 @@
 {
-  "Workspace.activePaneBorderColor": "accent",
-  "Workspace.activePaneBorderOpacity": 0.5280445772058825,
+  "Workspace.activePaneBorderColor": "terminalForeground",
+  "Workspace.activePaneBorderOpacity": 0.6575022977941178,
   "Workspace.activityGrouping": "priority",
   "Workspace.animationStyle": "snappy",
   "Workspace.appearance": "light",
