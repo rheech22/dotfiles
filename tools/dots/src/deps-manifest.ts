@@ -29,6 +29,7 @@ const descriptions: Readonly<Record<string, string>> = {
   "antigravity-cli": "Google Antigravity coding agent", "agent-browser": "Browser automation CLI for agents",
   "agent-desktop": "Desktop app automation CLI for agents", "agent-device": "Mobile device automation CLI for agents",
   hammerspoon: "macOS automation", "google-chrome": "Google Chrome browser", figma: "Figma design app",
+  macmon: "Apple Silicon system monitor",
   fnm: "Node.js version manager",
 };
 
@@ -84,6 +85,7 @@ export const dependencyProfiles: readonly DependencyProfile[] = [
     resources: [...casks("claude-code", "antigravity-cli"), ...formulae("agent-browser", "agent-desktop"), ...npmPackages("agent-device")],
   },
   { id: "macos", description: "macOS desktop applications", resources: casks("hammerspoon", "google-chrome", "figma"), platforms: ["darwin"] },
+  { id: "macmon", description: "System monitoring on Apple Silicon", resources: formulae("macmon"), platforms: ["darwin"] },
   { id: "runtime", description: "Language runtime management", resources: formulae("fnm") },
 ];
 

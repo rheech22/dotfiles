@@ -14,7 +14,8 @@
 | (액션 `retire_pane`) | pane 하나를 자기 탭으로 떼어 retire. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do retire_pane -b <pane>`으로 부른다 |
 | (액션 `move_pane_to_tab`) | 커맨드 팔레트 `Move Pane to Tab…`으로 현재 포커스된 pane을 같은 세션의 다른 탭(Best Fit 분할) 또는 새 탭으로 이동한다(`move-pane.lua`). CLI에서는 `rex do move_pane_to_tab target=<window_id\|new>`로 호출 가능 |
 | `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 retire |
-| `` ` d `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
+| `` ` q `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
+| `` ` m `` | **System Monitor**는 현재 탭에 `macmon` 플로팅 pane을 열고, 다시 누르면 닫습니다. Apple Silicon Mac의 CPU 사용률, RAM, 스왑, 메모리 압력을 표시합니다. Homebrew `macmon`은 `dots`의 `macmon` 프로필에 있습니다. |
 
 - 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다. 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다.
 - `retired`·`snoozed` 세션은 이름이 아니라 `~/.local/state/rex/buckets.json`에 기록한 세션 ID로 찾는다. 정리된 탭의 에이전트가 세션 이름을 바꿔도 그 세션을 계속 bucket으로 다룬다.

@@ -98,7 +98,58 @@ rex.action {
     if not (r and r.ok) then error("agent-usage float failed: " .. tostring(r and (r.stderr or r.error)), 0) end
   end,
 }
-rex.bind("`>d", "usage_dashboard")
+rex.bind("`>q", "usage_dashboard")
+
+local system_monitor_label = "System Monitor (macmon)"
+rex.action {
+  name = "system_monitor",
+  title = "System Monitor",
+  description = "Toggle the macmon CPU and memory dashboard in a floating pane",
+  keywords = "macmon cpu memory ram swap pressure",
+  run = function(ctx)
+    local view, err = rex.call("session.view", { session_id = ctx.session_id })
+    if err then error(err, 0) end
+
+    for _, window in ipairs(view.windows or {}) do
+      local is_target = false
+      local monitor_id
+      for _, layer in ipairs(window.layers or {}) do
+        for _, block in ipairs(layer.blocks or {}) do
+          if block.block_id == ctx.block_id then is_target = true end
+          if layer.kind == "floating" and block.label == system_monitor_label then
+            monitor_id = block.block_id
+          end
+        end
+      end
+
+      if is_target then
+        local result, action_err
+        if monitor_id then
+          result, action_err = rex.call("block.close", {
+            session_id = ctx.session_id,
+            block_id = monitor_id,
+          })
+        else
+          result, action_err = rex.call("session.new_layer", {
+            session_id = ctx.session_id,
+            window_id = window.window_id,
+            bounds = { 0.05, 0.05, 0.9, 0.9 },
+            focus = true,
+            layout = { block = {
+              flavor = "com.superlogical.terminal.shell",
+              label = system_monitor_label,
+              options = { shell = "none", command = { "/opt/homebrew/bin/macmon" } },
+            } },
+          })
+        end
+        if action_err then error(action_err, 0) end
+        return result
+      end
+    end
+    error("System Monitor needs a pane in a Rex tab", 0)
+  end,
+}
+rex.bind("`>m", "system_monitor")
 
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
