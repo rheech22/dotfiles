@@ -72,6 +72,16 @@ private func findRexBinary() -> String? {
   ])
 }
 
+private func findYaziBinary() -> String {
+  let home = FileManager.default.homeDirectoryForCurrentUser.path
+  return findExecutable(candidates: [
+    "/opt/homebrew/bin/yazi",
+    "/usr/local/bin/yazi",
+    "\(home)/.cargo/bin/yazi",
+    "/usr/bin/yazi",
+  ]) ?? "yazi"
+}
+
 private func findNvimBinary() -> String {
   let home = FileManager.default.homeDirectoryForCurrentUser.path
   return findExecutable(candidates: [
@@ -231,7 +241,61 @@ private func bestFitSplitDirection(rexBin: String, sessionID: String, blockID: S
   return width >= height ? "right" : "below"
 }
 
+private func openInRexYazi(url: URL) {
+  guard let rexBin = findRexBinary() else {
+    logError("rex binary not found for \(url.absoluteString)")
+    return
+  }
+
+  var targetPath = url.path
+  if let host = url.host, !host.isEmpty, host.lowercased() != "localhost" {
+    if host == "~" {
+      targetPath = FileManager.default.homeDirectoryForCurrentUser.path + targetPath
+    } else {
+      targetPath = "/\(host)\(targetPath)"
+    }
+  }
+  if targetPath.isEmpty {
+    targetPath = FileManager.default.homeDirectoryForCurrentUser.path
+  }
+
+  var isDir: ObjCBool = false
+  let exists = FileManager.default.fileExists(atPath: targetPath, isDirectory: &isDir)
+  let targetURL = URL(fileURLWithPath: targetPath)
+  let workDir = (exists && !isDir.boolValue)
+    ? targetURL.deletingLastPathComponent().path
+    : targetPath
+  let label = "yazi: \(targetURL.lastPathComponent)"
+  let yaziBin = findYaziBinary()
+
+  let (sessionID, blockID) = resolveFocusedTarget(rexBin: rexBin)
+  var args: [String] = []
+  if let sid = sessionID, let bid = blockID {
+    let splitDir = bestFitSplitDirection(rexBin: rexBin, sessionID: sid, blockID: bid)
+    args += ["split", "-s", sid, "-b", bid, "--split", splitDir, "-c", workDir, "--label", label, "--", yaziBin, targetPath]
+  } else if let sid = sessionID {
+    args += ["run", "-s", sid, "-c", workDir, "--label", label, "--", yaziBin, targetPath]
+  } else {
+    args += ["run", "-c", workDir, "--label", label, "--", yaziBin, targetPath]
+  }
+
+  let (code, _, errData) = runCommand(rexBin, args)
+  if code != 0 {
+    let errText = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    logError("rex \(args.joined(separator: " ")) failed (exit \(code)): \(errText)")
+    return
+  }
+
+  if let rexApp = NSRunningApplication.runningApplications(withBundleIdentifier: "com.superlogical.rex").first {
+    rexApp.activate(options: [])
+  }
+}
+
 private func openInRexNvim(url: URL) {
+  if url.scheme?.lowercased() == "yazi" {
+    openInRexYazi(url: url)
+    return
+  }
   guard url.isFileURL else { return }
 
   var isDir: ObjCBool = false
@@ -308,7 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       handledAny = true
       for arg in cliArgs {
         let url: URL
-        if arg.hasPrefix("file://"), let parsed = URL(string: arg) {
+        if (arg.hasPrefix("file://") || arg.hasPrefix("yazi://")), let parsed = URL(string: arg) {
           url = parsed
         } else {
           url = URL(fileURLWithPath: arg)

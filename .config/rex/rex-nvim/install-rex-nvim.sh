@@ -55,6 +55,19 @@ cat >"$APP_DIR/Contents/Info.plist" <<EOF
   <string>1</string>
   <key>LSUIElement</key>
   <true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>CFBundleURLName</key>
+      <string>dev.rex.yazi-opener</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>yazi</string>
+      </array>
+    </dict>
+  </array>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -168,7 +181,7 @@ let extensions = [
   "lua", "py", "ts", "tsx", "js", "jsx", "mjs", "cjs",
   "json", "jsonc", "yaml", "yml", "toml",
   "sh", "zsh", "bash", "fish",
-  "css", "scss", "less", "html", "xml", "svg", "sql",
+  "css", "scss", "less", "xml", "svg", "sql",
   "rs", "go", "swift", "c", "h", "cpp", "hpp", "m", "mm",
   "rb", "java", "kt", "dart", "php", "vim", "ex", "exs",
   "ini", "conf", "cfg", "env", "csv", "log",
@@ -202,5 +215,9 @@ for t in types {
     failed += 1
   }
 }
-print("registered \(types.count - failed)/\(types.count) content types -> \(bundleID)")
+let schemeStatus = LSSetDefaultHandlerForURLScheme("yazi" as CFString, bundleID)
+if schemeStatus != noErr {
+  fputs("warn: yazi:// scheme: OSStatus \(schemeStatus)\n", stderr)
+}
+print("registered \(types.count - failed)/\(types.count) content types + yazi:// -> \(bundleID)")
 SWIFT
