@@ -42,6 +42,11 @@
 - **`agy`**: `~/.gemini/config/hooks.json`의 `rex-resume`(`PreInvocation`·`Stop`)이 `report-resume.py --agent agy`를 호출해 `OSC7577_TOKEN` 서명 시퀀스를 `agy` TTY로 전송한다.
 - **`codex`**: Codex 0.174의 `SessionStart` 훅은 공유 데몬(`app-server-daemon`)에서 실행되어 pane의 `OSC7577_TOKEN`을 받지 못하므로, `.zshrc`의 `codex()` 함수가 경량 백그라운드 감시자(`report-resume.py --agent codex --watch`)를 띄워 `~/.codex/state_*.sqlite`의 스레드 변경을 감지해 TTY로 `OSC 7577`을 전송한다.
 
+## 파일 링크 `nvim` 오프너 (`rex-nvim/`)
+
+- `rex-nvim/install-rex-nvim.sh`가 `~/Applications/RexNvim.app`(`dev.rex.nvim-opener`)을 빌드해 코드·설정·Markdown 파일(48개 콘텐츠 타입)의 macOS 기본 앱으로 등록한다(폴더는 Finder, `https`는 Chrome 유지).
+- Rex에서 `file://` 링크를 클릭하면 `RexNvim.app`이 활성 Rex pane 옆에 매번 새 `rex split`으로 `nvim [+<line>] <file>`을 연다. macOS가 `file://` URL의 `#L<line>` fragment를 제거하므로, 활성 pane의 VT 출력(`format: "vt"`)에서 해당 파일의 최근 OSC 8 하이퍼링크를 읽어 줄 번호를 복원한다. 오류 로그는 `~/Library/Logs/rex-nvim-opener.log`다.
+
 ## Rex Lua API 주의사항
 
 - 다른 pane의 Program Status(OSC 7501)를 지우는 API가 없으므로 해당 pane의 tty에 OSC를 직접 쓴다.
