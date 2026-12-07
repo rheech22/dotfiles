@@ -7,6 +7,7 @@
 -- --all), with a check on every tick as a fallback. Every few seconds it also
 -- restores their labels if renamed, wakes snoozed tabs whose time is up, and
 -- brings a parked tab back when its agent starts a new turn.
+-- Moves newly completed tabs next to the active tab in their session.
 
 package.path = os.getenv("HOME") .. "/.config/rex/?.lua;" .. package.path
 
@@ -101,6 +102,31 @@ local function reorder()
 end
 rex.on("session_created", reorder)
 rex.on("session_moved", reorder)
+
+rex.on("terminal.program_status_changed", function(ctx, ev)
+  if not ev.record or ev.record.state ~= "done" then return end
+
+  local session_id = ctx.session_id
+  if not attach(session_id) then return end
+  local view = rex.call("session.view", { session_id = session_id })
+  if not view or not view.active_window_id then return end
+  local completed = park.window_for_block(view, ctx.block_id)
+  if not completed or completed.window_id == view.active_window_id then return end
+
+  for i, window in ipairs(view.windows) do
+    if window.window_id == view.active_window_id then
+      local next_window = view.windows[i + 1]
+      if next_window and next_window.window_id == completed.window_id then return end
+      local _, err = rex.call("session.move_window", {
+        session_id = session_id,
+        window_id = completed.window_id,
+        before_window_id = next_window and next_window.window_id,
+      })
+      if err ~= nil then rex.log("warn", "park-daemon: couldn't move completed tab: " .. tostring(err)) end
+      return
+    end
+  end
+end)
 
 tick()
 rex.every(INTERVAL, tick)

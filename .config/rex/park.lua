@@ -88,6 +88,10 @@ local function holds_block(block_id)
   end
 end
 
+function M.window_for_block(view, block_id)
+  return find_window(view, holds_block(block_id))
+end
+
 function M.terminal_blocks(window)
   local ids = {}
   for _, layer in ipairs(window.layers or {}) do
@@ -238,7 +242,7 @@ end
 function M.park(session_id, block_id, bucket, opts)
   opts = opts or {}
   local view = must(rex.call("session.view", { session_id = session_id }))
-  local window = find_window(view, holds_block(block_id))
+  local window = M.window_for_block(view, block_id)
   if not window then error("park: no tab holds the focused pane", 0) end
 
   local target = M.bucket_session(bucket, true)
@@ -369,7 +373,7 @@ end
 -- Unpark the tab holding block_id.
 function M.unpark(session_id, block_id, focus)
   local view = must(rex.call("session.view", { session_id = session_id }))
-  local window = find_window(view, holds_block(block_id))
+  local window = M.window_for_block(view, block_id)
   if not window then error("unpark: no tab holds the focused pane", 0) end
   return M.unpark_window(session_id, window.window_id, focus)
 end
