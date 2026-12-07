@@ -1,6 +1,6 @@
 {
   "Workspace.activePaneBorderColor": "terminalForeground",
-  "Workspace.activePaneBorderOpacity": 0.6575022977941178,
+  "Workspace.activePaneBorderOpacity": 0.657502293586731,
   "Workspace.activityGrouping": "priority",
   "Workspace.animationStyle": "snappy",
   "Workspace.appearance": "light",
@@ -9,8 +9,8 @@
   "Workspace.darkThemeID": "merino-dark",
   "Workspace.experiments.isAdvancedAppearanceEnabled": true,
   "Workspace.experiments.usesNewQuickSwitcher": false,
-  "Workspace.inactivePaneContentOpacity": 0.8932904411764706,
-  "Workspace.inactivePaneSurfaceOpacity": 0.7027956495098039,
+  "Workspace.inactivePaneContentOpacity": 0.8932904601097107,
+  "Workspace.inactivePaneSurfaceOpacity": 0.7027956247329712,
   "Workspace.interfaceStyle": "blendTheme",
   "Workspace.launchKeyboardLayoutID": "com.apple.keylayout.ABC",
   "Workspace.lightThemeID": "coastal-linen",
