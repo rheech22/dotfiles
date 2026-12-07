@@ -3,6 +3,7 @@
   "Workspace.activePaneBorderOpacity": 0.657502293586731,
   "Workspace.activityGrouping": "priority",
   "Workspace.animationStyle": "snappy",
+  "Workspace.appIcon": "shell",
   "Workspace.appearance": "light",
   "Workspace.cursorShader": "warp",
   "Workspace.cursorShadersEnabled": true,
@@ -12,7 +13,7 @@
   "Workspace.inactivePaneContentOpacity": 0.8932904601097107,
   "Workspace.inactivePaneSurfaceOpacity": 0.7027956247329712,
   "Workspace.interfaceStyle": "blendTheme",
-  "Workspace.launchKeyboardLayoutID": "com.apple.keylayout.ABC",
+  "Workspace.launchKeyboardLayoutID": "com.apple.keylayout.2SetHangul",
   "Workspace.lightThemeID": "coastal-linen",
   "Workspace.mutedTabs": [],
   "Workspace.notificationPosition": "top-right",
@@ -57,6 +58,7 @@
   "rex.server.block-plugin-reload-enabled": false,
   "rex.server.run-mode": "bundled",
   "rex.server.tailnet-enabled": true,
+  "rex.server.tailnet-hostname": "socra",
   "rex.server.web-client-origin-patterns": [
     "https://rex.superlogical.com"
   ]
