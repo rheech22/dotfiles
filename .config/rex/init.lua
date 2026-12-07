@@ -1,44 +1,44 @@
 -- Rex config migrated from Herdr, WezTerm and iTerm2 (2026-12-04).
 
 -- Herdr (~/.config/herdr/config.toml), prefix `
-rex.bind("`>`", "pane.send_key", { key = "`" })
-rex.bind("`>1", "client.tab.goto", { index = 1 })
-rex.bind("`>2", "client.tab.goto", { index = 2 })
-rex.bind("`>3", "client.tab.goto", { index = 3 })
-rex.bind("`>4", "client.tab.goto", { index = 4 })
-rex.bind("`>5", "client.tab.goto", { index = 5 })
-rex.bind("`>6", "client.tab.goto", { index = 6 })
-rex.bind("`>7", "client.tab.goto", { index = 7 })
-rex.bind("`>8", "client.tab.goto", { index = 8 })
-rex.bind("`>9", "client.tab.goto", { index = 9 })
-rex.bind("`>t", "client.tab.new")
+rex.bind("[Backquote]>[Backquote]", "pane.send_key", { key = "`" })
+rex.bind("[Backquote]>[Digit1]", "client.tab.goto", { index = 1 })
+rex.bind("[Backquote]>[Digit2]", "client.tab.goto", { index = 2 })
+rex.bind("[Backquote]>[Digit3]", "client.tab.goto", { index = 3 })
+rex.bind("[Backquote]>[Digit4]", "client.tab.goto", { index = 4 })
+rex.bind("[Backquote]>[Digit5]", "client.tab.goto", { index = 5 })
+rex.bind("[Backquote]>[Digit6]", "client.tab.goto", { index = 6 })
+rex.bind("[Backquote]>[Digit7]", "client.tab.goto", { index = 7 })
+rex.bind("[Backquote]>[Digit8]", "client.tab.goto", { index = 8 })
+rex.bind("[Backquote]>[Digit9]", "client.tab.goto", { index = 9 })
+rex.bind("[Backquote]>[KeyT]", "client.tab.new")
 rex.bind("`>p", "client.tab.previous")
 rex.bind("`>n", "client.tab.next")
 -- ` h/j/k/l swaps the pane with its neighbor; cmd+h/j/k/l moves focus.
-rex.bind("`>h", "pane.move", { direction = "left" })
-rex.bind("`>j", "pane.move", { direction = "down" })
-rex.bind("`>k", "pane.move", { direction = "up" })
-rex.bind("`>l", "pane.move", { direction = "right" })
-rex.bind("cmd+h", "pane.focus", { direction = "left" })
-rex.bind("cmd+j", "pane.focus", { direction = "down" })
-rex.bind("cmd+k", "pane.focus", { direction = "up" })
-rex.bind("cmd+l", "pane.focus", { direction = "right" })
-rex.bind("`>v", "pane.split", { direction = "right" })
-rex.bind("`>-", "pane.split", { direction = "down" })
-rex.bind("`>x", "pane.close")
-rex.bind("alt+q", "pane.close")
-rex.bind("`>z", "pane.zoom")
-rex.bind("`>b", "client.sidebar.toggle")
-rex.bind("ctrl+alt+h", "client.tab.move", { direction = "backward" })
-rex.bind("ctrl+alt+l", "client.tab.move", { direction = "forward" })
+rex.bind("[Backquote]>[KeyH]", "pane.move", { direction = "left" })
+rex.bind("[Backquote]>[KeyJ]", "pane.move", { direction = "down" })
+rex.bind("[Backquote]>[KeyK]", "pane.move", { direction = "up" })
+rex.bind("[Backquote]>[KeyL]", "pane.move", { direction = "right" })
+rex.bind("cmd+[KeyH]", "pane.focus.left")
+rex.bind("cmd+[KeyJ]", "pane.focus.down")
+rex.bind("cmd+[KeyK]", "pane.focus.up")
+rex.bind("cmd+[KeyL]", "pane.focus.right")
+rex.bind("[Backquote]>[KeyV]", "pane.split", { direction = "right" })
+rex.bind("[Backquote]>[Minus]", "pane.split", { direction = "down" })
+rex.bind("[Backquote]>[KeyX]", "pane.close")
+rex.bind("alt+[KeyQ]", "pane.close")
+rex.bind("[Backquote]>[KeyZ]", "pane.zoom")
+rex.bind("[Backquote]>[KeyB]", "client.sidebar.toggle")
+rex.bind("ctrl+alt+[KeyH]", "client.tab.move", { direction = "backward" })
+rex.bind("ctrl+alt+[KeyL]", "client.tab.move", { direction = "forward" })
 
 -- WezTerm (~/.config/wezterm/wezterm.lua)
-rex.bind("shift+cmd+h", "pane.split", { direction = "right" })
-rex.bind("shift+cmd+v", "pane.split", { direction = "down" })
-rex.bind("alt+shift+h", "pane.resize", { direction = "left", amount = 5 })
-rex.bind("alt+shift+j", "pane.resize", { direction = "down", amount = 5 })
-rex.bind("alt+shift+k", "pane.resize", { direction = "up", amount = 5 })
-rex.bind("alt+shift+l", "pane.resize", { direction = "right", amount = 5 })
+rex.bind("shift+cmd+[KeyH]", "pane.split.left")
+rex.bind("shift+cmd+[KeyV]", "pane.split", { direction = "down" })
+rex.bind("alt+shift+[KeyH]", "pane.resize", { direction = "left", amount = 5 })
+rex.bind("alt+shift+[KeyJ]", "pane.resize", { direction = "down", amount = 5 })
+rex.bind("alt+shift+[KeyK]", "pane.resize", { direction = "up", amount = 5 })
+rex.bind("alt+shift+[KeyL]", "pane.resize", { direction = "right", amount = 5 })
 
 -- iTerm2 (GlobalKeyMap + default profile "Nord" Keyboard Map; the profile wins)
 rex.bind("shift+cmd+left", "client.tab.move", { direction = "backward" })
@@ -47,14 +47,14 @@ rex.bind("cmd+right", "pane.send_key", { key = "ctrl+e" })
 rex.bind("cmd+backspace", "pane.send_key", { key = "ctrl+u" })
 rex.bind("alt+backspace", "pane.send_key", { key = "alt+backspace" })
 rex.bind("delete", "pane.send_key", { key = "ctrl+d" })
-rex.bind("ctrl+2", "pane.send_key", { key = "ctrl+space" })
-rex.bind("ctrl+3", "pane.send_key", { key = "esc" })
-rex.bind("ctrl+4", "pane.send_key", { key = "ctrl+\\" })
-rex.bind("ctrl+5", "pane.send_key", { key = "ctrl+]" })
-rex.bind("ctrl+6", "pane.send_key", { key = "ctrl+shift+6" })
-rex.bind("ctrl+7", "pane.send_key", { key = "ctrl+shift+-" })
-rex.bind("ctrl+8", "pane.send_key", { key = "backspace" })
-rex.bind("ctrl+-", "pane.send_key", { key = "ctrl+shift+-" })
+rex.bind("ctrl+[Digit2]", "pane.send_key", { key = "ctrl+space" })
+rex.bind("ctrl+[Digit3]", "pane.send_key", { key = "esc" })
+rex.bind("ctrl+[Digit4]", "pane.send_key", { key = "ctrl+\\" })
+rex.bind("ctrl+[Digit5]", "pane.send_key", { key = "ctrl+]" })
+rex.bind("ctrl+[Digit6]", "pane.send_key", { key = "ctrl+shift+6" })
+rex.bind("ctrl+[Digit7]", "pane.send_key", { key = "ctrl+shift+-" })
+rex.bind("ctrl+[Digit8]", "pane.send_key", { key = "backspace" })
+rex.bind("ctrl+[Minus]", "pane.send_key", { key = "ctrl+shift+-" })
 
 -- Page scrolling actions for Rex's shortcut editor.
 local function register_page_scroll(direction, title)
@@ -79,12 +79,24 @@ end
 register_page_scroll("up", "Scroll Active Pane Up")
 register_page_scroll("down", "Scroll Active Pane Down")
 
+rex.bind("alt+[KeyH]", "client.tab.previous")
+rex.bind("alt+[KeyL]", "client.tab.next")
+rex.bind("alt+[KeyJ]", "scroll_active_pane_down")
+rex.bind("alt+[KeyK]", "scroll_active_pane_up")
+
+-- Match app shortcut overrides by physical key in every input source.
+rex.bind("shift+cmd+[KeyL]", "pane.split.right")
+rex.bind("shift+cmd+[KeyK]", "pane.split.up")
+rex.bind("shift+cmd+[KeyJ]", "pane.split.down")
+rex.bind("cmd+[KeyE]", "session.switch")
+rex.bind("cmd+[Semicolon]", "client.sidebar.activity.toggle")
+
 -- Retire / unretire agent tabs (retire.lua)
 require("retire").register()
-rex.bind("`>a", "retire")
-rex.bind("`>u", "unretire")
-rex.bind("cmd+w", "close_or_retire")          -- retire instead of closing an agent's last pane
-rex.bind("alt+cmd+w", "close_tab_or_retire")  -- retire instead of closing a tab with an agent
+rex.bind("[Backquote]>[KeyA]", "retire")
+rex.bind("[Backquote]>[KeyU]", "unretire")
+rex.bind("cmd+[KeyW]", "close_or_retire")          -- retire instead of closing an agent's last pane
+rex.bind("alt+cmd+[KeyW]", "close_tab_or_retire")  -- retire instead of closing a tab with an agent
 
 -- Agent usage dashboard (harness agent-usage): toggle it in a floating pane over the window.
 rex.action {
@@ -98,7 +110,7 @@ rex.action {
     if not (r and r.ok) then error("agent-usage float failed: " .. tostring(r and (r.stderr or r.error)), 0) end
   end,
 }
-rex.bind("`>q", "usage_dashboard")
+rex.bind("[Backquote]>[KeyQ]", "usage_dashboard")
 
 local system_monitor_label = "System Monitor (macmon)"
 rex.action {
@@ -149,11 +161,11 @@ rex.action {
     error("System Monitor needs a pane in a Rex tab", 0)
   end,
 }
-rex.bind("`>m", "system_monitor")
+rex.bind("[Backquote]>[KeyM]", "system_monitor")
 
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
-rex.bind("`>s", "snooze")
+rex.bind("[Backquote]>[KeyS]", "snooze")
 
 -- Move focused pane to another tab or break out to a new tab (move-pane.lua)
 require("move-pane").register()
