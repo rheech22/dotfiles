@@ -6,6 +6,8 @@ keybinding:
     nextTab: '>'
     prevTab: <
 git:
+  # 다른 worktree에서 열어 둔 lazygit이 main 체크아웃의 main ref만 앞으로 옮겨 index가 어긋나던 것을 막는다.
+  autoForwardBranches: none
   diffRenderers:
     - colorArg: always
       type: rawGit
