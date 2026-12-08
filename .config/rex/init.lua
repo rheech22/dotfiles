@@ -91,6 +91,12 @@ rex.bind("shift+cmd+[KeyJ]", "pane.split.down")
 rex.bind("cmd+[KeyE]", "session.switch")
 rex.bind("cmd+[Semicolon]", "client.sidebar.activity.toggle")
 
+require("done-tabs").register()
+rex.bind("[Backquote]>[KeyD]", "visit_done_tab")
+rex.bind("alt+[KeyN]", "visit_done_tab")
+rex.bind("alt+[Comma]", "client.navigate.back")
+rex.bind("alt+[Period]", "client.navigate.forward")
+
 -- Retire / unretire agent tabs (retire.lua)
 require("retire").register()
 rex.bind("[Backquote]>[KeyA]", "retire")
