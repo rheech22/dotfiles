@@ -12,7 +12,6 @@ rex.bind("[Backquote]>[Digit7]", "client.tab.goto", { index = 7 })
 rex.bind("[Backquote]>[Digit8]", "client.tab.goto", { index = 8 })
 rex.bind("[Backquote]>[Digit9]", "client.tab.goto", { index = 9 })
 rex.bind("[Backquote]>[KeyT]", "client.tab.new")
-rex.bind("`>p", "client.tab.previous")
 rex.bind("`>n", "client.tab.next")
 -- ` h/j/k/l swaps the pane with its neighbor; cmd+h/j/k/l moves focus.
 rex.bind("[Backquote]>[KeyH]", "pane.move", { direction = "left" })
@@ -35,10 +34,14 @@ rex.bind("ctrl+alt+[KeyL]", "client.tab.move", { direction = "forward" })
 -- WezTerm (~/.config/wezterm/wezterm.lua)
 rex.bind("shift+cmd+[KeyH]", "pane.split.left")
 rex.bind("shift+cmd+[KeyV]", "pane.split", { direction = "down" })
-rex.bind("alt+shift+[KeyH]", "pane.resize", { direction = "left", amount = 5 })
-rex.bind("alt+shift+[KeyJ]", "pane.resize", { direction = "down", amount = 5 })
-rex.bind("alt+shift+[KeyK]", "pane.resize", { direction = "up", amount = 5 })
-rex.bind("alt+shift+[KeyL]", "pane.resize", { direction = "right", amount = 5 })
+-- Resize repeatedly with home-row keys; Esc returns to normal input.
+rex.mode("resize", { exclusive = true })
+rex.bind("[Backquote]>[KeyP]", "client.mode.enter", { name = "resize" })
+rex.bind("resize/[KeyH]", "pane.resize", { direction = "left", amount = 5 })
+rex.bind("resize/[KeyJ]", "pane.resize", { direction = "down", amount = 5 })
+rex.bind("resize/[KeyK]", "pane.resize", { direction = "up", amount = 5 })
+rex.bind("resize/[KeyL]", "pane.resize", { direction = "right", amount = 5 })
+rex.bind("resize/escape", "client.mode.exit")
 
 -- iTerm2 (GlobalKeyMap + default profile "Nord" Keyboard Map; the profile wins)
 rex.bind("shift+cmd+left", "client.tab.move", { direction = "backward" })
@@ -56,19 +59,44 @@ rex.bind("ctrl+[Digit7]", "pane.send_key", { key = "ctrl+shift+-" })
 rex.bind("ctrl+[Digit8]", "pane.send_key", { key = "backspace" })
 rex.bind("ctrl+[Minus]", "pane.send_key", { key = "ctrl+shift+-" })
 
--- Page scrolling actions for Rex's shortcut editor.
-local function register_page_scroll(direction, title)
-  local action = "scroll_active_pane_" .. direction
-
+-- Full-screen mouse-aware apps receive wheel events; normal terminals scroll their history.
+local function register_scroll(direction, page)
+  local action = "scroll_active_pane_" .. (page and "page_" or "") .. direction
   rex.action {
     name = action,
-    title = title,
+    title = "Scroll Active Pane " .. (page and "Page " or "Line ") .. direction,
     repeats = true,
-    run = function()
+    run = function(ctx)
       local modes = rex.block.call("com.superlogical.terminal", "modes")
+      if not page then
+        local mouse_reporting = false
+        for _, mode in ipairs((modes and modes.modes) or {}) do
+          if mode.set and (mode.number == 1000 or mode.number == 1002 or mode.number == 1003) then
+            mouse_reporting = true
+          end
+        end
+        if modes and modes.screen == "alternate" and mouse_reporting then
+          local size, size_error = rex.block.call("com.superlogical.terminal", "size")
+          if size_error then error(size_error) end
+          for _ = 1, 2 do
+            local _, event_error = rex.call("block.event", {
+              session_id = ctx.session_id,
+              block_id = ctx.block_id,
+              event = { type = "wheel", payload = {
+                x = math.floor((size.columns - 1) / 2),
+                y = math.floor((size.rows - 1) / 2),
+                delta_y = direction == "up" and -1 or 1,
+              } },
+            })
+            if event_error then error(event_error) end
+          end
+        else
+          rex.client.queue("client.scroll.lines", { count = direction == "up" and -1 or 1 })
+        end
+        return
+      end
       if modes and modes.screen == "alternate" then
-        local key = direction == "up" and "pageup" or "pagedown"
-        rex.client.queue("pane.send_key", { key = key })
+        rex.client.queue("pane.send_key", { key = direction == "up" and "pageup" or "pagedown" })
       else
         rex.client.queue("client.scroll.page_" .. direction)
       end
@@ -76,13 +104,17 @@ local function register_page_scroll(direction, title)
   }
 end
 
-register_page_scroll("up", "Scroll Active Pane Up")
-register_page_scroll("down", "Scroll Active Pane Down")
+register_scroll("up", false)
+register_scroll("down", false)
+register_scroll("up", true)
+register_scroll("down", true)
 
 rex.bind("alt+[KeyH]", "client.tab.previous")
 rex.bind("alt+[KeyL]", "client.tab.next")
 rex.bind("alt+[KeyJ]", "scroll_active_pane_down")
 rex.bind("alt+[KeyK]", "scroll_active_pane_up")
+rex.bind("alt+shift+[KeyJ]", "scroll_active_pane_page_down")
+rex.bind("alt+shift+[KeyK]", "scroll_active_pane_page_up")
 
 -- Match app shortcut overrides by physical key in every input source.
 rex.bind("shift+cmd+[KeyL]", "pane.split.right")
