@@ -1,6 +1,7 @@
 {
-  "Workspace.activePaneBorderColor": "terminalForeground",
-  "Workspace.activePaneBorderOpacity": 0.657502293586731,
+  "Workspace.activePaneBorderColor": "red",
+  "Workspace.activePaneBorderOpacity": 0.7039707794189453,
+  "Workspace.activePaneBorderTransition": "move",
   "Workspace.activityGrouping": "priority",
   "Workspace.animationStyle": "snappy",
   "Workspace.appIcon": "shell",
