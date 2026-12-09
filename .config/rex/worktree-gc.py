@@ -37,7 +37,11 @@ COLD_ARTIFACT_NAMES = frozenset(
         "DerivedData",
     }
 )
-SKIP_WALK_NAMES = frozenset({".git", "node_modules", "_worktrees"})
+GIT_TIMEOUT_EXIT = 124
+# Removing a multi-GB worktree takes far longer than a query; killing git
+# mid-removal leaves the worktree half deleted.
+WORKTREE_REMOVE_TIMEOUT = 1800
+SKIP_WALK_NAMES =frozenset({".git", "node_modules", "_worktrees"})
 
 
 @dataclass
@@ -85,13 +89,22 @@ def run_git(
     check: bool = True,
     timeout: int = 15,
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [GIT_BIN, "-C", str(repo), *args],
-        check=check,
-        text=True,
-        capture_output=True,
-        timeout=timeout,
-    )
+    command = [GIT_BIN, "-C", str(repo), *args]
+    try:
+        return subprocess.run(
+            command,
+            check=check,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        # A timeout must not abort the whole run; callers treat non-zero as "skip".
+        if check:
+            raise
+        return subprocess.CompletedProcess(
+            command, GIT_TIMEOUT_EXIT, "", f"timed out after {timeout}s"
+        )
 
 
 def discover_repos(roots: list[Path]) -> list[RepoInfo]:
@@ -701,6 +714,7 @@ def run_evaluation(args: argparse.Namespace, *, do_gc: bool) -> int:
                         repo.main_path,
                         ["worktree", "remove", "--", str(wt.path)],
                         check=False,
+                        timeout=WORKTREE_REMOVE_TIMEOUT,
                     )
                     if rm.returncode != 0:
                         log(
