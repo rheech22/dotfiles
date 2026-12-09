@@ -199,7 +199,7 @@ rex.action {
     error("System Monitor needs a pane in a Rex tab", 0)
   end,
 }
-rex.bind("[Backquote]>[KeyM]", "system_monitor")
+rex.bind("[Backquote]>[KeyI]", "system_monitor")
 
 -- Web apps in a terminal-browser pane on the right; a second call closes the pane.
 local function register_web_app(app)
@@ -208,7 +208,15 @@ local function register_web_app(app)
     title = app.label,
     description = "Toggle " .. app.label .. " in a terminal-browser pane on the right of the current pane",
     keywords = app.keywords,
-    run = function(ctx)
+    args = app.accepts_url and {
+      type = "object",
+      properties = {
+        url = { type = "string", description = "Page to open instead of " .. app.url },
+      },
+    } or nil,
+    run = function(ctx, args)
+      local url = app.accepts_url and args and args.url or app.url
+      if not url:match("^https://") then error(app.name .. " needs an https:// url", 0) end
       local view, err = rex.call("session.view", { session_id = ctx.session_id })
       if err then error(err, 0) end
 
@@ -234,7 +242,7 @@ local function register_web_app(app)
           local bin = (os.getenv("HOME") or "") .. "/.local/bin/"
           local r = rex.exec({
             bin .. "rex", "split", "-b", ctx.block_id, "--split=right", "--label", app.label,
-            "--", bin .. "terminal-browser", "open", app.url,
+            "--", bin .. "terminal-browser", "open", url,
           })
           if not (r and r.ok) then error(app.name .. " failed: " .. tostring(r and (r.stderr or r.error)), 0) end
           return
@@ -254,7 +262,13 @@ register_web_app {
   name = "open_gmail", label = "Gmail", url = "https://mail.google.com",
   keywords = "gmail mail email browser terminal-browser web",
 }
-rex.bind("[Backquote]>[KeyG]", "open_gmail")
+rex.bind("[Backquote]>[KeyM]", "open_gmail")
+register_web_app {
+  name = "open_github", label = "GitHub", url = "https://github.com/riiid/socra-tutor-fe",
+  keywords = "github git repo pull request pr browser terminal-browser web",
+  accepts_url = true,
+}
+rex.bind("[Backquote]>[KeyG]", "open_github")
 
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
