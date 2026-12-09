@@ -201,6 +201,24 @@ rex.action {
 }
 rex.bind("[Backquote]>[KeyI]", "system_monitor")
 
+-- Open url in a terminal-browser pane on the right of block_id.
+local function open_browser_pane(block_id, label, url, action)
+  local bin = (os.getenv("HOME") or "") .. "/.local/bin/"
+  -- Actions run without rex on PATH, and ~/.local/bin/rex exists only where the
+  -- CLI was linked there, so fall back to the binary the Rex app ships.
+  local rex_bin = bin .. "rex"
+  local linked = rex.exec({ "test", "-x", rex_bin })
+  if not (linked and linked.ok) then
+    rex_bin = (os.getenv("HOME") or "")
+      .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+  end
+  local r, exec_err = rex.exec({
+    rex_bin, "split", "-b", block_id, "--split=right", "--label", label,
+    "--", bin .. "terminal-browser", "open", url,
+  })
+  if not (r and r.ok) then error(action .. " failed: " .. tostring(r and (r.stderr or r.error) or exec_err), 0) end
+end
+
 -- Web apps in a terminal-browser pane on the right; a second call closes the pane.
 local function register_web_app(app)
   rex.action {
@@ -239,12 +257,7 @@ local function register_web_app(app)
             if close_err then error(close_err, 0) end
             return result
           end
-          local bin = (os.getenv("HOME") or "") .. "/.local/bin/"
-          local r = rex.exec({
-            bin .. "rex", "split", "-b", ctx.block_id, "--split=right", "--label", app.label,
-            "--", bin .. "terminal-browser", "open", url,
-          })
-          if not (r and r.ok) then error(app.name .. " failed: " .. tostring(r and (r.stderr or r.error)), 0) end
+          open_browser_pane(ctx.block_id, app.label, url, app.name)
           return
         end
       end
