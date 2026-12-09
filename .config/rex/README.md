@@ -26,6 +26,7 @@
 | `` ` n `` | **Notion**: 현재 pane 오른쪽에 `terminal-browser`로 Notion을 열고, 다시 누르면 닫는다(액션 `open_notion`, pane label `Notion`). 로그인은 terminal-browser의 쿠키 저장소에 남는다. 하네스 `rex-notion` 스킬이 `rex do open_notion -s <pane> -b <pane>`으로 같은 동작을 부른다 |
 | `` ` m `` | **Gmail**: `` ` n ``과 같은 방식으로 Gmail을 여닫는다(액션 `open_gmail`, pane label `Gmail`). 하네스 `rex-gmail` 스킬이 `rex do open_gmail -s <pane> -b <pane>`으로 부른다 |
 | `` ` g `` | **GitHub**: 같은 방식으로 GitHub을 여닫는다(액션 `open_github`, pane label `GitHub`). 기본 페이지는 `riiid/socra-tutor-fe`이고 `rex do open_github -s <pane> -b <pane> url=<https 주소>`로 다른 페이지를 연다. 하네스 `rex-github` 스킬이 같은 액션을 부른다 |
+| `alt+u` | **Open URL**: 입력창(커맨드 팔레트 `Open URL in Browser Pane…`, 액션 `open_url`)에 주소를 입력하면 현재 pane 오른쪽에 `terminal-browser`로 그 페이지를 연다. scheme이 없으면 `https://`(`localhost`는 `http://`)를 붙이고, pane label은 호스트 이름이다. 토글이 아니라 부를 때마다 새 pane을 연다. CLI에서는 `rex do open_url -s <pane> -b <pane> url=<주소>`로 부른다 |
 
 - 기록과 닫기, 다시 열기는 `archive.lua`, 기록 파일은 `~/.local/state/rex/archive.json`이다(`retired`는 최근 200개까지 유지). 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다. `park.lua`는 여러 Lua 파일이 함께 쓰는 도우미만 둔다.
 - resume 명령은 Rex가 보관한 Program Resume 기록(`program_resume_records`)에서 가져온다. 아래 "프로그램 자동 Resume"의 신뢰 규칙을 거친 명령이라 세션 ID와 실행 플래그가 들어 있다. 기록이 없는 pane(`codex()` 셸 함수를 거치지 않고 띄운 Codex 등)은 `resume-fallback.py`가 찾는다. Codex는 실행 인자의 `resume <id>`, 없으면 상태 DB에서 같은 디렉터리에 프로세스 시작 뒤 처음 생긴 TUI 스레드를 쓰고, Claude는 대화 기록에 남은 `REX_BLOCK`으로 찾는다. 이 경우 실행 플래그는 복원하지 않는다. 둘 다 실패하면 다시 열 수 없으므로 명시적 retire·snooze는 거부한다. 스크롤백, 에이전트가 아닌 pane, 분할 배치는 복원하지 않는다.

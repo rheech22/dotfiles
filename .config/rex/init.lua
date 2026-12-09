@@ -283,6 +283,53 @@ register_web_app {
 }
 rex.bind("[Backquote]>[KeyG]", "open_github")
 
+-- Any page in a terminal-browser pane on the right. Each call opens a new pane.
+local function page_url(text)
+  local url = (text or ""):match("^%s*(.-)%s*$")
+  if url == "" or url:find("%s") then return nil end
+  if not url:match("^https?://") then
+    local host = url:match("^[^/:]+")
+    url = ((host == "localhost" or host == "127.0.0.1") and "http://" or "https://") .. url
+  end
+  local host = url:match("^https?://([^/:?#]+)")
+  if not host or not (host == "localhost" or host:find("%.")) then return nil end
+  return url, host
+end
+
+rex.action {
+  name = "open_url",
+  title = "Open URL in Browser Pane…",
+  description = "Open a web page in a terminal-browser pane on the right of the current pane",
+  keywords = "browser terminal-browser web url address link site page",
+  args = {
+    type = "object",
+    properties = {
+      url = { type = "string", description = "Page to open without the prompt; https:// is added when the scheme is missing" },
+    },
+  },
+  -- An agent passes url=…; a person types it in the palette.
+  run = function(ctx, args)
+    if not ctx.block_id then error("Open URL needs a pane in a Rex tab", 0) end
+    local text = args and args.url
+    if not text then
+      local why
+      text, why = rex.ui.pick {
+        title = "Open URL…",
+        placeholder = "github.com/owner/repo, localhost:3000 or https://…",
+        allow_other = true,
+        items = {},
+      }
+      if text == nil then return nil, why end
+      -- Typed text comes back as { text = … }.
+      if type(text) == "table" then text = text.text end
+    end
+    local url, host = page_url(text)
+    if not url then error("open_url: couldn't read that address; try example.com or https://example.com/page", 0) end
+    open_browser_pane(ctx.block_id, host, url, "open_url")
+  end,
+}
+rex.bind("alt+[KeyU]", "open_url")
+
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
 rex.bind("[Backquote]>[KeyS]", "snooze")
