@@ -12,7 +12,6 @@ rex.bind("[Backquote]>[Digit7]", "client.tab.goto", { index = 7 })
 rex.bind("[Backquote]>[Digit8]", "client.tab.goto", { index = 8 })
 rex.bind("[Backquote]>[Digit9]", "client.tab.goto", { index = 9 })
 rex.bind("[Backquote]>[KeyT]", "client.tab.new")
-rex.bind("`>n", "client.tab.next")
 -- ` h/j/k/l swaps the pane with its neighbor; cmd+h/j/k/l moves focus.
 rex.bind("[Backquote]>[KeyH]", "pane.move", { direction = "left" })
 rex.bind("[Backquote]>[KeyJ]", "pane.move", { direction = "down" })
@@ -200,6 +199,61 @@ rex.action {
   end,
 }
 rex.bind("[Backquote]>[KeyM]", "system_monitor")
+
+-- Web apps in a terminal-browser pane on the right; a second call closes the pane.
+local function register_web_app(app)
+  rex.action {
+    name = app.name,
+    title = app.label,
+    description = "Toggle " .. app.label .. " in a terminal-browser pane on the right of the current pane",
+    keywords = app.keywords,
+    run = function(ctx)
+      local view, err = rex.call("session.view", { session_id = ctx.session_id })
+      if err then error(err, 0) end
+
+      for _, window in ipairs(view.windows or {}) do
+        local is_target = false
+        local open_id
+        for _, layer in ipairs(window.layers or {}) do
+          for _, block in ipairs(layer.blocks or {}) do
+            if block.block_id == ctx.block_id then is_target = true end
+            if block.label == app.label then open_id = block.block_id end
+          end
+        end
+
+        if is_target then
+          if open_id then
+            local result, close_err = rex.call("block.close", {
+              session_id = ctx.session_id,
+              block_id = open_id,
+            })
+            if close_err then error(close_err, 0) end
+            return result
+          end
+          local bin = (os.getenv("HOME") or "") .. "/.local/bin/"
+          local r = rex.exec({
+            bin .. "rex", "split", "-b", ctx.block_id, "--split=right", "--label", app.label,
+            "--", bin .. "terminal-browser", "open", app.url,
+          })
+          if not (r and r.ok) then error(app.name .. " failed: " .. tostring(r and (r.stderr or r.error)), 0) end
+          return
+        end
+      end
+      error(app.label .. " needs a pane in a Rex tab", 0)
+    end,
+  }
+end
+
+register_web_app {
+  name = "open_notion", label = "Notion", url = "https://www.notion.so",
+  keywords = "notion browser terminal-browser web notes",
+}
+rex.bind("[Backquote]>[KeyN]", "open_notion")
+register_web_app {
+  name = "open_gmail", label = "Gmail", url = "https://mail.google.com",
+  keywords = "gmail mail email browser terminal-browser web",
+}
+rex.bind("[Backquote]>[KeyG]", "open_gmail")
 
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
