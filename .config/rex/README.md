@@ -9,27 +9,27 @@
 | `Option+j/k` | 일반 터미널은 한 줄 아래/위로 스크롤한다. 마우스 입력을 받는 전체 화면 TUI에는 화면 중앙에 휠 두 칸을 전달한다(이동량은 앱 설정을 따른다). 화살표 키는 보내지 않는다 |
 | `Option+Shift+j/k` | 한 페이지 아래/위로 스크롤한다. 전체 화면 TUI에는 PageDown/PageUp을 전달한다 |
 | `` ` p `` → `h/j/k/l` → `Esc` | pane 크기 조절 모드에서 왼쪽/아래/위/오른쪽으로 반복 조절하고 Esc로 나온다 |
-| `` ` a `` | **Retire**: 탭의 Activity 표시를 지우고 `retired` 세션으로 이동 |
-| `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 탭 이름이 `~HH:MM 제목`으로 바뀌고 시각이 되면 원래 세션으로 복귀해 `done` 상태로 표시 |
+| `` ` a `` | **Retire**: 탭의 에이전트마다 resume 명령을 `retired` 목록에 기록하고 탭을 닫는다. 프로세스는 끝난다 |
+| `` ` s `` | **Snooze**: `20m`, `3h30m`, `30s`, `14:30`, `Next week` 등 입력. 깨어날 시각과 함께 `snoozed` 목록에 기록하고 탭을 닫는다. 시각이 되면 데몬이 원래 세션에 새 탭을 열어 대화를 resume하고 `done` 상태로 표시 |
 | `Option+,` / `Option+.` | 방문 기록을 따라 이전 pane으로 돌아가거나 앞으로 이동한다. 탭과 세션을 넘는 이동도 포함한다 |
 | `Option+n` / `` ` d `` | 이 단축키로 아직 확인하지 않은 완료 탭을 최신순으로 방문한다. 순회 중 새 완료는 다음 목록에 들어가고, 모두 봤으면 현재 탭에 머문다. 새 작업 후 다시 `done`이 되면 재등록된다. 설치 이후 발생한 완료부터 기록한다 |
 | `` ` 1 `` | 현재 세션의 첫 번째 탭으로 이동한다. 다른 탭이 `done`을 보고해 맨 앞으로 이동한 직후에는 이 키로 그 탭을 연다 |
-| `` ` u `` | `retired` 또는 `snoozed` 탭을 원래 세션으로 복귀 |
-| (자동) | `retired`나 `snoozed` 탭에서 대화를 이어 가면(에이전트가 새로 작업하거나 승인을 기다리면) 데몬이 5초 안에 원래 세션으로 되돌리고 snooze 예약을 지운다. 작업 중에 retire한 탭은 그 작업이 끝나도 남고, 그 뒤의 새 작업부터 되돌린다 |
+| `` ` u `` / `` ` o `` | **Reopen**: `` ` u ``는 `snoozed` 목록, `` ` o ``는 `retired` 목록을 커맨드 팔레트에 띄우고, 고른 항목을 현재 세션의 새 탭에서 resume한다. 팔레트의 `Reopen Retired or Snoozed Tab…`(`unretire`)은 두 목록을 함께 보여 준다 |
+| (작업 중) | 에이전트가 `working`이거나 `blocked`이면 retire·snooze·닫기를 거부하고 이유를 보여 준다. 닫으면 진행 중인 턴과 백그라운드 작업이 끝나기 때문이다. 그래도 닫으려면 `` ` x ``(`pane.close`)를 쓴다. `rex do`로 부른 요청(origin `api`)은 거부하지 않고 보류했다가 턴이 끝나면 데몬이 처리한다 |
 | (자동) | 다른 탭에서 프로그램이 `done`을 보고하면 그 탭을 같은 세션의 첫 번째 위치로 옮긴다. 활성 탭과 포커스는 유지한다 |
-| (에이전트) | 하네스 `rex-tabs` 스킬이 `rex do retire\|retire_pane\|unretire -s <pane> -b <pane>`과 `rex do snooze ... at=2h`로 같은 동작을 부른다. `at`(`20m`, `3h30m`, `1d`, `14:30`, `evening`, `tomorrow`, `next_week`)을 주면 시각 선택 창 없이 미룬다. CLI 호출(origin `api`)에서는 세션 선택·접기 같은 앱 화면 동작을 건너뛴다 |
-| (액션 `retire_pane`) | pane 하나를 자기 탭으로 떼어 retire. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do retire_pane -b <pane>`으로 부른다 |
+| (에이전트) | 하네스 `rex-tabs` 스킬이 `rex do retire\|retire_pane -s <pane> -b <pane>`과 `rex do snooze ... at=2h`로 같은 동작을 부른다. `at`(`20m`, `3h30m`, `1d`, `14:30`, `evening`, `tomorrow`, `next_week`)을 주면 시각 선택 창 없이 미룬다. `rex do unretire`는 목록을 JSON으로 돌려주고, `rex do unretire id=<id>`는 그 항목을 대상 세션에 연다 |
+| (액션 `retire_pane`) | 탭은 두고 pane 하나만 retire. 하네스 `delegate` 스킬이 위임 pane을 끝낼 때 `rex do retire_pane -b <pane>`으로 부른다 |
 | (액션 `move_pane_to_tab`) | 커맨드 팔레트 `Move Pane to Tab…`으로 현재 포커스된 pane을 같은 세션의 다른 탭(Best Fit 분할) 또는 새 탭으로 이동한다(`move-pane.lua`). CLI에서는 `rex do move_pane_to_tab target=<window_id\|new>`로 호출 가능 |
-| `cmd+w` / `alt+cmd+w` | 에이전트 탭을 닫으려 하면 닫지 않고 pane째로 retire |
+| `cmd+w` / `alt+cmd+w` | pane 또는 탭을 닫는다. 그 안에 에이전트가 있으면 먼저 `retired` 목록에 기록한다. resume 기록이 아직 없는 에이전트와 에이전트가 아닌 pane은 그냥 닫는다 |
 | `` ` q `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
 | `` ` m `` | **System Monitor**는 현재 탭에 `macmon` 플로팅 pane을 열고, 다시 누르면 닫습니다. Apple Silicon Mac의 CPU 사용률, RAM, 스왑, 메모리 압력을 표시합니다. Homebrew `macmon`은 `dots`의 `macmon` 프로필에 있습니다. |
 | `` ` n `` | **Notion**: 현재 pane 오른쪽에 `terminal-browser`로 Notion을 열고, 다시 누르면 닫는다(액션 `open_notion`, pane label `Notion`). 로그인은 terminal-browser의 쿠키 저장소에 남는다. 하네스 `rex-notion` 스킬이 `rex do open_notion -s <pane> -b <pane>`으로 같은 동작을 부른다 |
 | `` ` g `` | **Gmail**: `` ` n ``과 같은 방식으로 Gmail을 여닫는다(액션 `open_gmail`, pane label `Gmail`). 하네스 `rex-gmail` 스킬이 `rex do open_gmail -s <pane> -b <pane>`으로 부른다 |
 
-- 공통 이동 로직은 `park.lua`, 상태 기록은 `~/.local/state/rex/park.json`에 둔다. 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다.
-- `retired`·`snoozed` 세션은 이름이 아니라 `~/.local/state/rex/buckets.json`에 기록한 세션 ID로 찾는다. 정리된 탭의 에이전트가 세션 이름을 바꿔도 그 세션을 계속 bucket으로 다룬다.
-- 데몬(`park-daemon.lua`, LaunchAgent `dev.rex.park-daemon`, 설치 `install-park-daemon.sh`)이 snooze 복귀, 세션 정렬(`snoozed`, `retired`를 맨 아래 유지), 바뀐 bucket 세션 이름 복원을 맡는다. 세션 이름 변경은 그 세션에 attach한 스크립트만 할 수 있어 데몬이 맡는다. 로그는 `~/Library/Logs/rex-park-daemon.log`다.
-- `retire.lua`의 에이전트 판별 목록:
+- 기록과 닫기, 다시 열기는 `archive.lua`, 기록 파일은 `~/.local/state/rex/archive.json`이다(`retired`는 최근 200개까지 유지). 상태 파일은 임시 파일에 쓴 뒤 이름을 바꿔 교체한다. `park.lua`는 여러 Lua 파일이 함께 쓰는 도우미만 둔다.
+- resume 명령은 Rex가 보관한 Program Resume 기록(`program_resume_records`)에서 가져온다. 아래 "프로그램 자동 Resume"의 신뢰 규칙을 거친 명령이라 세션 ID와 실행 플래그가 들어 있다. 기록이 없는 pane(`codex()` 셸 함수를 거치지 않고 띄운 Codex 등)은 `resume-fallback.py`가 찾는다. Codex는 실행 인자의 `resume <id>`, 없으면 상태 DB에서 같은 디렉터리에 프로세스 시작 뒤 처음 생긴 TUI 스레드를 쓰고, Claude는 대화 기록에 남은 `REX_BLOCK`으로 찾는다. 이 경우 실행 플래그는 복원하지 않는다. 둘 다 실패하면 다시 열 수 없으므로 명시적 retire·snooze는 거부한다. 스크롤백, 에이전트가 아닌 pane, 분할 배치는 복원하지 않는다.
+- 데몬(`park-daemon.lua`, LaunchAgent `dev.rex.park-daemon`, 설치 `install-park-daemon.sh`)이 snooze 기상, 보류된 닫기 처리, 완료 탭 앞으로 옮기기를 맡는다. `rex do` 스크립트는 attach한 세션만 다룰 수 있어 데몬은 세션마다 attach한 뒤 호출한다. 로그는 `~/Library/Logs/rex-park-daemon.log`다. Lua 파일을 바꾼 뒤에는 `rex config reload`와 `launchctl kickstart -k gui/$(id -u)/dev.rex.park-daemon`으로 반영한다.
+- `archive.lua`의 에이전트 판별 목록:
   - `AGENT_COMMANDS`: `claude`, `codex`, `agy`
   - `AGENT_APPS` (Program Status OSC 7501): `claude-code`, `codex`, `antigravity` (`agy`는 foreground `agy`, Program Status `app: "antigravity"` 보고를 실측 확인함)
 

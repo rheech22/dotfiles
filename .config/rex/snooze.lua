@@ -1,18 +1,14 @@
--- Snooze agent tabs, T3 Code style (built on park.lua).
+-- Snooze agent tabs (built on archive.lua).
 --
--- snooze: ask until when, clear the tab's program status, and park it in the
---         "snoozed" session, labelled with its wake time ("~17:45 title").
---         Snoozing a tab that is already snoozed changes its wake time.
---         Unpark it early with the unretire action.
+-- snooze: ask until when, record how to resume the tab's agents with that
+--         time, and close the tab. Reopen one early from the snoozed list.
 -- wake:   park-daemon.lua calls M.wake_due every few seconds. A tab whose
---         time is up goes back to its session with its own label and a "done"
---         status, so it shows in Activity (and as a notification) again.
+--         time is up is reopened in the session it came from, with a "done"
+--         status so it shows in Activity (and as a notification).
 
-local park = require("park")
+local archive = require("archive")
 
 local M = {}
-
-local BUCKET = "snoozed"
 
 local function at(hour, days_ahead)
   local t = os.date("*t")
@@ -41,10 +37,6 @@ function M.format(when)
   if days == 0 then return os.date("%H:%M", when) end
   if days == 1 then return "내일 " .. os.date("%H:%M", when) end
   return os.date("%m/%d %H:%M", when)
-end
-
-local function label_for(when, name)
-  return "~" .. M.format(when) .. " " .. name
 end
 
 -- Turn a pick result into an epoch time. The second result is true when a
@@ -117,86 +109,22 @@ local function ask()
   return when
 end
 
-function M.snooze(session_id, block_id, when)
-  local view, err = rex.call("session.view", { session_id = session_id })
-  if err ~= nil then error(err, 0) end
-
-  -- Already snoozed: change the wake time and label in place.
-  if park.bucket_of(session_id, view.label) == BUCKET then
-    local state = park.load_state()
-    for _, w in ipairs(view.windows or {}) do
-      for _, layer in ipairs(w.layers or {}) do
-        for _, b in ipairs(layer.blocks or {}) do
-          if b.block_id == block_id then
-            local entry = state[w.window_id] or { bucket = BUCKET }
-            if entry.label == nil then entry.label = w.label or "" end
-            entry["until"] = when
-            state[w.window_id] = entry
-            park.save_state(state)
-            local name = park.display_name(session_id, { label = entry.label, focused_block_id = w.focused_block_id, layers = w.layers })
-            park.set_label(session_id, w.window_id, label_for(when, name))
-            return { window_id = w.window_id, bucket_session_id = session_id, ["until"] = when }
-          end
-        end
-      end
-    end
-    error("snooze: no tab holds the focused pane", 0)
-  end
-
-  local result = park.park(session_id, block_id, BUCKET, {
-    clear = true,
-    meta = { ["until"] = when },
-    label = function(name) return label_for(when, name) end,
+function M.snooze(session_id, block_id, when, defer)
+  local result = archive.close(session_id, block_id, {
+    scope = "tab", bucket = "snoozed", ["until"] = when, strict = true, defer = defer,
   })
   result["until"] = when
   return result
 end
 
-local function b64(text)
-  local r = rex.exec({ "base64" }, { stdin = text })
-  return (r and r.ok) and r.stdout:gsub("%s", "") or ""
-end
-
--- Wake every snoozed tab whose time is up. Returns the windows it woke.
-function M.wake_due(snoozed_session_id)
-  local now = os.time()
-  local woke = {}
-  -- A snoozed tab closed by hand leaves its record behind; drop it instead of retrying forever.
-  local view = rex.call("session.view", { session_id = snoozed_session_id })
-  local present = {}
-  for _, w in ipairs((view and view.windows) or {}) do present[w.window_id] = true end
-  local state = park.load_state()
-  local dropped = false
-  for window_id, entry in pairs(state) do
-    if entry.bucket == BUCKET and (entry["until"] or 0) <= now and not present[window_id] then
-      state[window_id] = nil
-      dropped = true
-      rex.log("info", "snooze: dropped " .. window_id .. ", which was closed while snoozed")
-    end
-  end
-  if dropped then park.save_state(state) end
-  for window_id, entry in pairs(state) do
-    if entry.bucket == BUCKET and (entry["until"] or 0) <= now then
-      local ok, result = pcall(park.unpark_window, snoozed_session_id, window_id, false)
-      if ok then
-        local msg = b64("Snooze ended")
-        for _, id in ipairs(result.blocks or {}) do
-          park.write_status(result.session_id, id, "state=done:app=snooze:msg=" .. msg)
-        end
-        table.insert(woke, window_id)
-      else
-        rex.log("warn", "snooze: couldn't wake " .. window_id .. ": " .. tostring(result))
-      end
-    end
-  end
-  return woke
-end
+-- Reopen every snoozed tab whose time is up. Returns what was reopened.
+M.wake_due = archive.wake_due
 
 function M.register()
   rex.action{
     name = "snooze",
     title = "Snooze Tab…",
-    description = "Hide the tab in the snoozed session until a chosen time",
+    description = "Close the tab and reopen it, resuming its agents, at a chosen time",
     keywords = "later remind defer t3",
     args = {
       type = "object",
@@ -217,8 +145,8 @@ function M.register()
         when = ask()
         if not when then return end
       end
-      local result = M.snooze(ctx.session_id, ctx.block_id, when)
-      return { window_id = result.window_id, ["until"] = os.date("%Y-%m-%d %H:%M", when) }
+      local result = M.snooze(ctx.session_id, ctx.block_id, when, ctx.origin == "api")
+      return { entries = result.entries, deferred = result.deferred, ["until"] = os.date("%Y-%m-%d %H:%M", when) }
     end,
   }
 end

@@ -1,7 +1,8 @@
 #!/bin/sh
 #
-# Install the LaunchAgent that runs park-daemon.lua, which keeps the retired and
-# snoozed Rex sessions in order and wakes snoozed tabs when their time is up. The plist holds absolute paths for this machine
+# Install the LaunchAgent that runs park-daemon.lua, which reopens snoozed Rex
+# tabs when their time is up and closes tabs whose retire was held until their
+# agent finished. The plist holds absolute paths for this machine
 # (home directory, rex binary), so it is generated here instead of linked.
 #
 #   .config/rex/install-park-daemon.sh            install or reinstall

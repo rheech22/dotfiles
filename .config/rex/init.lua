@@ -128,12 +128,13 @@ rex.bind("alt+[KeyN]", "visit_done_tab")
 rex.bind("alt+[Comma]", "client.navigate.back")
 rex.bind("alt+[Period]", "client.navigate.forward")
 
--- Retire / unretire agent tabs (retire.lua)
+-- Retire agent tabs and reopen them from the list (retire.lua, archive.lua)
 require("retire").register()
 rex.bind("[Backquote]>[KeyA]", "retire")
-rex.bind("[Backquote]>[KeyU]", "unretire")
-rex.bind("cmd+[KeyW]", "close_or_retire")          -- retire instead of closing an agent's last pane
-rex.bind("alt+cmd+[KeyW]", "close_tab_or_retire")  -- retire instead of closing a tab with an agent
+rex.bind("[Backquote]>[KeyU]", "snoozed_tabs")
+rex.bind("[Backquote]>[KeyO]", "retired_tabs")
+rex.bind("cmd+[KeyW]", "close_or_retire")          -- an agent in the pane goes to the retired list first
+rex.bind("alt+cmd+[KeyW]", "close_tab_or_retire")  -- agents in the tab go to the retired list first
 
 -- Agent usage dashboard (harness agent-usage): toggle it in a floating pane over the window.
 rex.action {

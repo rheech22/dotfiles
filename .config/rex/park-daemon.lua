@@ -1,24 +1,23 @@
--- Background upkeep for retired and snoozed tabs (park.lua). Runs until stopped:
+-- Background upkeep for retired and snoozed tabs (archive.lua). Runs until stopped:
 --   rex do ~/.config/rex/park-daemon.lua --all
 -- Not loaded by init.lua: the configuration file can't run timers.
 --
--- It keeps the "snoozed" and "retired" sessions last in the sidebar, in that
--- order, as soon as a session is created or moved (server events, which need
--- --all), with a check on every tick as a fallback. Every few seconds it also
--- restores their labels if renamed, wakes snoozed tabs whose time is up, and
--- brings a parked tab back when its agent starts a new turn.
--- Moves newly completed background tabs to the front of their session.
+-- Every few seconds it reopens snoozed tabs whose time is up and closes tabs
+-- whose retire or snooze was held until their agent finished its turn.
+-- Moves newly completed background tabs to the front of their session (server
+-- events, which need --all).
 
 package.path = os.getenv("HOME") .. "/.config/rex/?.lua;" .. package.path
 
 local park = require("park")
-local snooze = require("snooze")
+local archive = require("archive")
 local done_tabs = require("done-tabs")
 
 local INTERVAL = 5
-local TAIL = { "snoozed", "retired" }
+-- A resumed agent reports its own status as it starts, which would replace the
+-- mark, so the mark is written once the agent has settled.
+local MARK_DELAY = 8
 
--- session.move only works on the session the script is attached to.
 local function attach(session_id)
   local _, err = rex.session.attach{ session_id = session_id }
   if err ~= nil then
@@ -28,81 +27,40 @@ local function attach(session_id)
   return true
 end
 
-local function keep_buckets_last()
-  local list = rex.call("session.list", {})
-  local sessions = (list and list.sessions) or {}
-  local tail = {}
-  -- Buckets are found by recorded ID, so a renamed one still sorts last.
-  for _, bucket in ipairs(TAIL) do
-    local id = park.bucket_session(bucket, false)
-    if id then table.insert(tail, id) end
-  end
-  local offset = #sessions - #tail
-  local in_place = true
-  for i, id in ipairs(tail) do
-    if not sessions[offset + i] or sessions[offset + i].session_id ~= id then in_place = false end
-  end
-  if in_place then return end
-  for _, id in ipairs(tail) do
-    if attach(id) then rex.call("session.move", { session_id = id }) end
-  end
+archive.enter = function(session_id)
+  if not attach(session_id) then error("cannot attach to " .. tostring(session_id), 0) end
 end
 
--- An agent in a parked tab can rename the bucket session. session.set_label,
--- like session.move, only works on the session the script is attached to.
-local function restore_labels()
-  local list = rex.call("session.list", {})
-  for _, bucket in ipairs(TAIL) do
-    local id = park.bucket_session(bucket, false)
-    for _, s in ipairs((list and list.sessions) or {}) do
-      if id and s.session_id == id and s.label ~= bucket and attach(id) then
-        local _, err = rex.call("session.set_label", { session_id = id, label = bucket })
-        if err ~= nil then rex.log("warn", "park-daemon: relabel failed: " .. tostring(err))
-        else rex.log("info", "park-daemon: restored label " .. bucket) end
-      end
-    end
-  end
+local function stamp()
+  return os.date("%m-%d %H:%M:%S ")
+end
+
+local function b64(text)
+  local r = rex.exec({ "base64" }, { stdin = text })
+  return (r and r.ok) and r.stdout:gsub("%s", "") or ""
 end
 
 local function wake()
-  local sid = park.bucket_session("snoozed", false)
-  if not sid or not attach(sid) then return end
-  local woke = snooze.wake_due(sid)
-  if #woke > 0 then
-    rex.log("info", "park-daemon: woke " .. table.concat(woke, ", "))
+  for _, w in ipairs(archive.wake_due()) do
+    rex.log("info", stamp() .. "park-daemon: woke " .. tostring(w.entry.title) .. " as " .. w.window_id)
+    rex.after(MARK_DELAY, function()
+      park.write_status(w.session_id, w.block_id, "state=done:app=snooze:msg=" .. b64("Snooze ended"))
+    end)
   end
 end
 
--- A retired or snoozed tab whose agent starts a new turn goes back to its session.
-local function return_active()
-  for _, bucket in ipairs(TAIL) do
-    local sid = park.bucket_session(bucket, false)
-    if sid and attach(sid) then
-      local moved = park.return_active(bucket, sid)
-      if #moved > 0 then rex.log("info", "park-daemon: brought back from " .. bucket .. ": " .. table.concat(moved, ", ")) end
-    end
+local function close_pending()
+  for _, block_id in ipairs(archive.close_pending()) do
+    rex.log("info", stamp() .. "park-daemon: closed " .. block_id .. " after its turn ended")
   end
 end
 
 local function tick()
-  local ok, err = pcall(keep_buckets_last)
-  if not ok then rex.log("warn", "park-daemon: ordering failed: " .. tostring(err)) end
-  ok, err = pcall(restore_labels)
-  if not ok then rex.log("warn", "park-daemon: relabel failed: " .. tostring(err)) end
-  ok, err = pcall(return_active)
-  if not ok then rex.log("warn", "park-daemon: bringing back failed: " .. tostring(err)) end
-  wake()
+  local ok, err = pcall(close_pending)
+  if not ok then rex.log("warn", "park-daemon: closing held tabs failed: " .. tostring(err)) end
+  ok, err = pcall(wake)
+  if not ok then rex.log("warn", "park-daemon: waking failed: " .. tostring(err)) end
 end
-
--- session_moved isn't in the events reference but the server sends it (Rex
--- 1.0.1). Our own moves trigger it too; keep_buckets_last then finds the order
--- in place and does nothing.
-local function reorder()
-  local ok, err = pcall(keep_buckets_last)
-  if not ok then rex.log("warn", "park-daemon: ordering failed: " .. tostring(err)) end
-end
-rex.on("session_created", reorder)
-rex.on("session_moved", reorder)
 
 rex.on("terminal.program_status_changed", function(ctx, ev)
   if not ev.record then return end
