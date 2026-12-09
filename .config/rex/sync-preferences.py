@@ -24,6 +24,7 @@ EXCLUDE_KEYS = frozenset(
         "Workspace.sidebarCollapsed",
         "rex.client.label",
         "rex.local-server.cached-route.v1",
+        "rex.server.tailnet-hostname",
         "rex.sync.hosts-migrated.v1",
     }
 )

@@ -59,7 +59,6 @@
   "rex.server.block-plugin-reload-enabled": false,
   "rex.server.run-mode": "bundled",
   "rex.server.tailnet-enabled": true,
-  "rex.server.tailnet-hostname": "socra",
   "rex.server.web-client-origin-patterns": [
     "https://rex.superlogical.com"
   ]
