@@ -20,6 +20,7 @@ EXCLUDE_KEYS = frozenset(
     {
         "Workspace.activityGroupingResetToPriority",
         "Workspace.lastFocusedSession",
+        "Workspace.launchKeyboardLayoutID",
         "Workspace.programActivitySeen",
         "Workspace.sidebarCollapsed",
         "rex.client.label",
