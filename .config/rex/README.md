@@ -23,6 +23,7 @@
 | `cmd+w` / `alt+cmd+w` | pane 또는 탭을 닫는다. 그 안에 에이전트가 있으면 먼저 `retired` 목록에 기록한다. resume 기록이 아직 없는 에이전트와 에이전트가 아닌 pane은 그냥 닫는다 |
 | `` ` q `` | **Agent usage**: 하네스 `agent-usage` 대시보드(토큰, API 환산 비용, 구독 한도)를 현재 창 위 플로팅 pane으로 열고, 다시 누르면 닫는다. `~/.local/bin/agent-usage float --block <pane>`을 부른다 |
 | `` ` i `` | **System Monitor**는 현재 탭에 `macmon` 플로팅 pane을 열고, 다시 누르면 닫습니다. Apple Silicon Mac의 CPU 사용률, RAM, 스왑, 메모리 압력을 표시합니다. Homebrew `macmon`은 `dots`의 `macmon` 프로필에 있습니다. |
+| `cmd+o` | **Quick Note**: wiki(`HOME_WIKI_PATH`)의 `scratch.md`를 연 nvim을 현재 탭 오른쪽 아래 플로팅 pane(창의 24%×50%)으로 띄운다(액션 `quick_note`, pane label `Quick Note`). 노트 안에서 다시 누르면 nvim을 살린 채 숨기고, 밖에서 누르면 다시 보이며 포커스한다. 세션에 하나만 두므로 다른 탭에서 누르면 기존 pane을 닫고 그 탭에 새로 연다. `quick-note.nvim.lua`가 줄 번호·statusline을 끄고 편집 중에 내용과 커서 위치를 저장하므로 `cmd+w`로 닫아도 다음에 같은 자리에서 이어진다 |
 | `` ` n `` | **Notion**: 현재 pane 오른쪽에 `terminal-browser`로 Notion을 열고, 다시 누르면 닫는다(액션 `open_notion`, pane label `Notion`). 로그인은 terminal-browser의 쿠키 저장소에 남는다. 하네스 `rex-notion` 스킬이 `rex do open_notion -s <pane> -b <pane>`으로 같은 동작을 부른다 |
 | `` ` m `` | **Gmail**: `` ` n ``과 같은 방식으로 Gmail을 여닫는다(액션 `open_gmail`, pane label `Gmail`). 하네스 `rex-gmail` 스킬이 `rex do open_gmail -s <pane> -b <pane>`으로 부른다 |
 | `` ` g `` | **GitHub**: 같은 방식으로 GitHub을 여닫는다(액션 `open_github`, pane label `GitHub`). 기본 페이지는 `riiid/socra-tutor-fe`이고 `rex do open_github -s <pane> -b <pane> url=<https 주소>`로 다른 페이지를 연다. 하네스 `rex-github` 스킬이 같은 액션을 부른다 |

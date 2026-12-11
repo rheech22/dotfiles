@@ -201,6 +201,70 @@ rex.action {
 }
 rex.bind("[Backquote]>[KeyI]", "system_monitor")
 
+-- Quick Note: one nvim per session on the wiki's scratch.md, in a floating pane.
+-- The key hides the pane with nvim still running; quick-note.nvim.lua keeps the
+-- note and cursor on disk, so a closed pane reopens where it was left.
+local quick_note_label = "Quick Note"
+rex.action {
+  name = "quick_note",
+  title = "Quick Note",
+  description = "Show or hide the wiki scratch note in a floating nvim pane",
+  keywords = "note memo scratch wiki vimwiki nvim",
+  run = function(ctx)
+    local view, err = rex.call("session.view", { session_id = ctx.session_id })
+    if err then error(err, 0) end
+
+    local target_window, note
+    for _, window in ipairs(view.windows or {}) do
+      for _, layer in ipairs(window.layers or {}) do
+        for _, block in ipairs(layer.blocks or {}) do
+          if block.block_id == ctx.block_id then target_window = window.window_id end
+          if layer.kind == "floating" and block.label == quick_note_label then
+            note = { window_id = window.window_id, layer = layer, block_id = block.block_id }
+          end
+        end
+      end
+    end
+    if not target_window then error("Quick Note needs a pane in a Rex tab", 0) end
+
+    local result, action_err
+    if note and note.window_id == target_window then
+      local hide = note.block_id == ctx.block_id and note.layer.state ~= "minimized"
+      result, action_err = rex.call("session.set_layer_state", {
+        session_id = ctx.session_id,
+        layer_id = note.layer.layer_id,
+        state = hide and "minimized" or "normal",
+        focus = not hide,
+      })
+    else
+      -- A floating layer belongs to one tab, so the note follows the key press.
+      if note then
+        local _, close_err = rex.call("session.close_layer", {
+          session_id = ctx.session_id,
+          layer_id = note.layer.layer_id,
+        })
+        if close_err then error(close_err, 0) end
+      end
+      result, action_err = rex.call("session.new_layer", {
+        session_id = ctx.session_id,
+        window_id = target_window,
+        bounds = { 0.74, 0.48, 0.24, 0.5 }, -- bottom right, 2% off the edges
+        focus = true,
+        layout = { block = {
+          flavor = "com.superlogical.terminal.shell",
+          label = quick_note_label,
+          options = { command = {
+            "nvim", "-S", (os.getenv("HOME") or "") .. "/.config/rex/quick-note.nvim.lua",
+          } },
+        } },
+      })
+    end
+    if action_err then error(action_err, 0) end
+    return result
+  end,
+}
+rex.bind("cmd+[KeyO]", "quick_note")
+
 -- Open url in a terminal-browser pane on the right of block_id.
 local function open_browser_pane(block_id, label, url, action)
   local bin = (os.getenv("HOME") or "") .. "/.local/bin/"
