@@ -34,6 +34,16 @@ vim.api.nvim_create_autocmd("OptionSet", {
     if vim.o.laststatus ~= 0 then vim.o.laststatus = 0 end
   end,
 })
+-- OptionSet does not fire while another autocommand is running, so a
+-- lualine.setup called from one would leave the statusline on.
+local has_lualine, lualine = pcall(require, "lualine")
+if has_lualine then
+  local setup = lualine.setup
+  lualine.setup = function(...)
+    setup(...)
+    vim.o.laststatus = 0
+  end
+end
 
 vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged", "FocusLost", "BufLeave" }, {
   group = group,
