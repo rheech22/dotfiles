@@ -394,6 +394,22 @@ rex.action {
 }
 rex.bind("alt+[KeyU]", "open_url")
 
+-- Mobile simulator / emulator pane (wobsoriano/rex-sim; installed via install-rex-sim.sh)
+local rex_sim_init = (os.getenv("HOME") or "") .. "/.local/share/rex-sim/lua/rex-sim/init.lua"
+local rex_sim_file = io.open(rex_sim_init, "r")
+if rex_sim_file then
+  rex_sim_file:close()
+  dofile(rex_sim_init).setup({
+    node = "/opt/homebrew/bin/node",
+    placement = "split",
+    width = 0.32,
+    keys = {
+      toggle = "alt+[KeyP]",
+      devices = "alt+shift+[KeyP]",
+    },
+  })
+end
+
 -- Snooze agent tabs (snooze.lua); park-daemon.lua wakes them (launchd: dev.rex.park-daemon)
 require("snooze").register()
 rex.bind("[Backquote]>[KeyS]", "snooze")
